@@ -2,7 +2,7 @@ name: Flutter CI
 
 on:
   push:
-    branches: ["**"] # run tests on all branches
+    branches: ["**"]
   pull_request:
     branches: ["**"]
 
@@ -17,7 +17,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.24.0" # match your version
+          flutter-version: "3.35.1"
 
       - name: Install dependencies
         run: flutter pub get
