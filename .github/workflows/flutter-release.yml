@@ -2,7 +2,7 @@ name: Flutter Release
 
 on:
   push:
-    branches: [main] # only when merged into main
+    branches: [main] # triggers only when code is pushed/merged into main
 
 jobs:
   build:
@@ -27,10 +27,20 @@ jobs:
         if: runner.os == 'macOS'
         run: flutter build ios --release --no-codesign
 
+      # Create a unique tag automatically
+      - name: Create Git Tag
+        run: |
+          TAG="v$(date +'%Y.%m.%d.%H%M%S')"
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git tag $TAG
+          git push origin $TAG
+          echo "TAG=$TAG" >> $GITHUB_ENV
+
       - name: Upload release artifacts
         uses: softprops/action-gh-release@v1
         with:
-          files: |
-            build/app/outputs/flutter-apk/app-release.apk
+          tag_name: ${{ env.TAG }}
+          files: build/app/outputs/flutter-apk/app-release.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
