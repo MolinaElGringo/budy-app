@@ -69,26 +69,26 @@ class _LoginPageState extends State<LoginPage> {
               TextFormField(
                 controller: _emailCtrl,
                 decoration: const InputDecoration(labelText: 'Email'),
-                validator: (v) => v != null && v.contains('@') ? null : 'Email invalide',
+                validator: (v) => v != null && v.contains('@') ? null : 'Invalid email',
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _pwdCtrl,
                 obscureText: true,
-                decoration: const InputDecoration(labelText: 'Mot de passe'),
-                validator: (v) => v != null && v.length >= 4 ? null : 'Min 4 caractères',
+                decoration: const InputDecoration(labelText: 'Password'),
+                validator: (v) => v != null && v.length >= 4 ? null : 'Minimum 4 characters',
               ),
               const SizedBox(height: 20),
               ElevatedButton(
                 onPressed: _loading ? null : _onLogin,
                 child: _loading
                     ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator())
-                    : const Text('Se connecter'),
+                    : const Text('Connect'),
               ),
               const SizedBox(height: 12),
               TextButton(
                 onPressed: _goToSignUp,
-                child: const Text("Créer un compte"),
+                child: const Text("Create an account"),
               ),
               if (_error != null) ...[
                 const SizedBox(height: 12),

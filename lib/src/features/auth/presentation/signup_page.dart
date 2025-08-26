@@ -44,7 +44,7 @@ class _SignUpPageState extends State<SignUpPage> {
       );
       if (mounted) _goHome();
     } catch (e) {
-      setState(() => _error = 'Erreur: $e');
+      setState(() => _error = 'Error: $e');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -53,7 +53,7 @@ class _SignUpPageState extends State<SignUpPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Créer un compte')),
+      appBar: AppBar(title: const Text('Create an account')),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Form(
@@ -62,33 +62,33 @@ class _SignUpPageState extends State<SignUpPage> {
             children: [
               TextFormField(
                 controller: _usernameCtrl,
-                decoration: const InputDecoration(labelText: 'Pseudo'),
-                validator: (v) => v != null && v.trim().isNotEmpty ? null : 'Requis',
+                decoration: const InputDecoration(labelText: 'Username'),
+                validator: (v) => v != null && v.trim().isNotEmpty ? null : 'Required',
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _emailCtrl,
                 decoration: const InputDecoration(labelText: 'Email'),
-                validator: (v) => v != null && v.contains('@') ? null : 'Email invalide',
+                validator: (v) => v != null && v.contains('@') ? null : 'Invalid email',
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _pwdCtrl,
                 obscureText: true,
-                decoration: const InputDecoration(labelText: 'Mot de passe'),
-                validator: (v) => v != null && v.length >= 6 ? null : 'Min 6 caractères',
+                decoration: const InputDecoration(labelText: 'Password'),
+                validator: (v) => v != null && v.length >= 6 ? null : 'Minimum 6 characters',
               ),
               const SizedBox(height: 20),
               ElevatedButton(
                 onPressed: _loading ? null : _onSignUp,
                 child: _loading
                     ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator())
-                    : const Text("S'inscrire"),
+                    : const Text("Sign Up"),
               ),
               const SizedBox(height: 12),
               TextButton(
                 onPressed: () => Navigator.of(context).pop(),
-                child: const Text("Déjà un compte ? Se connecter"),
+                child: const Text("Already have an account? Log in"),
               ),
               if (_error != null) ...[
                 const SizedBox(height: 12),
