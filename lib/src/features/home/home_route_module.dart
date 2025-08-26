@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../app/navigation/route_module.dart';
 import '../../app/navigation/routes.dart';
 import 'presentation/home_page.dart';
-import '../../features/shell/presentation/shell_scaffold.dart';
+import '../../core/shell/presentation/shell_scaffold.dart';
 
 class HomeRoutes implements RouteModule {
   @override

@@ -5,4 +5,7 @@ class AppRoutes {
   static const String signup = '/signup';
   static const String plantState = '/plantState';
   static const String community = '/community';
+  static const String messages = '/messages';
+  static const String alerts = '/alerts';
+  static const String settings = '/settings';
 }

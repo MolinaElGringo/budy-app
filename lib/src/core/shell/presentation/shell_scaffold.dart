@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'widgets/top_bar.dart';
-import 'widgets/bottom_nav.dart';
+import '../widgets/top_bar.dart';
+import '../widgets/bottom_nav.dart';
 import '../../../app/navigation/routes.dart';
 
 /// Scaffold “shell” réutilisable : top bar + bottom nav persistants.
@@ -26,10 +26,10 @@ class ShellScaffold extends ConsumerWidget {
               // TODO: profil
             },
             onNotificationsTap: () {
-              // TODO: notifications
+              Navigator.of(context).pushNamed(AppRoutes.messages);
             },
             onSettingsTap: () {
-              // TODO: settings
+              Navigator.of(context).pushNamed(AppRoutes.settings);
             },
           ),
           const Divider(height: 1),

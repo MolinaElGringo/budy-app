@@ -11,6 +11,10 @@ import 'navigation/routes.dart';
 import '../features/auth/auth_route_module.dart';
 import '../features/home/home_route_module.dart';
 import 'navigation/route_module.dart';
+import '../features/community/community_route_module.dart';
+import '../features/messages/messages_route_module.dart';
+import '../features/alerts/alerts_route_module.dart';
+import '../features/settings/settings_route_module.dart';
 
 class MyApp extends ConsumerWidget {
   MyApp({super.key})
@@ -18,6 +22,10 @@ class MyApp extends ConsumerWidget {
     modules: <RouteModule>[
       AuthRoutes(),
       HomeRoutes(),
+      CommunityRoutes(),
+      MessagesRoutes(),
+      AlertsRoutes(),
+      SettingsRoutes(),
     ],
   );
 

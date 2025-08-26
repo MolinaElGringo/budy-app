@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../shell_nav_provider.dart';
+import 'package:flutter/services.dart'; // <-- pour SystemNavigator.pop
+import '../shell_nav_provider.dart';
 
 class BottomNav extends ConsumerWidget {
   const BottomNav({
@@ -29,14 +30,18 @@ class BottomNav extends ConsumerWidget {
         ),
         child: Row(
           children: [
-            // Back
             IconButton(
               tooltip: 'Back',
-              onPressed: onBack ?? () => Navigator.of(context).maybePop(),
+              onPressed: () {
+                if (Navigator.of(context).canPop()) {
+                  (onBack ?? () => Navigator.of(context).maybePop())();
+                } else {
+                  SystemNavigator.pop(); // quitte l’app (Android)
+                }
+              },
               icon: const Icon(Icons.arrow_back),
             ),
             const Spacer(),
-            // Garden
             _NavButton(
               label: 'Garden',
               icon: Icons.spa_outlined,
@@ -47,7 +52,6 @@ class BottomNav extends ConsumerWidget {
               },
             ),
             const SizedBox(width: 24),
-            // Community
             _NavButton(
               label: 'Community',
               icon: Icons.groups_outlined,

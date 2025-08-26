@@ -2,18 +2,15 @@
 // (Garde-le si tu l'utilises déjà; sinon tu pourras migrer vers Riverpod plus tard.)
 import 'package:flutter/widgets.dart';
 import '../features/auth/data/auth_repository.dart';
-import '../features/plants/data/plant_service.dart';
 import 'app_config.dart';
 
 class AppServices extends InheritedWidget {
   final AuthService auth;
-  final PlantService plantService;
   final AppConfig config;
 
   const AppServices({
     super.key,
     required this.auth,
-    required this.plantService,
     required this.config,
     required super.child,
   });
@@ -26,5 +23,5 @@ class AppServices extends InheritedWidget {
 
   @override
   bool updateShouldNotify(AppServices old) =>
-      auth != old.auth || plantService != old.plantService || config != old.config;
+      auth != old.auth || config != old.config;
 }
