@@ -1,4 +1,4 @@
-import '../domain/user.dart';
+import '../../../core/domain/user.dart';
 import 'auth_repository.dart';
 
 /// Implémentation dev (mémoire) pour tester Login/Signup sans backend.
