@@ -1,11 +1,11 @@
-// Login page UI. Handles email/password input and triggers authentication via AuthService.
-
 import 'package:flutter/material.dart';
 import '../../../app/app_services.dart';
+import '../../../app/navigation/routes.dart';
 import '../domain/user.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
+
   @override
   State<LoginPage> createState() => _LoginPageState();
 }
@@ -22,6 +22,12 @@ class _LoginPageState extends State<LoginPage> {
   Future<void> _onLogin() async {
     if (!_formKey.currentState!.validate()) return;
 
+    final cfg = AppServices.of(context).config;
+    if (cfg.skipAuth) {
+      _goHome();
+      return;
+    }
+
     setState(() {
       _loading = true;
       _error = null;
@@ -30,17 +36,24 @@ class _LoginPageState extends State<LoginPage> {
     final auth = AppServices.of(context).auth;
 
     try {
-      final user = await auth.signIn(
+      await auth.signIn(
         email: _emailCtrl.text.trim(),
         password: _pwdCtrl.text,
-      ); // TODO: implémenter dans AuthServiceImpl
-      setState(() => _user = user);
-      // TODO: Navigator.pushReplacement(...) vers l’écran principal
+      );
+      if (mounted) _goHome();
     } catch (e) {
-      setState(() => _error = e.toString());
+      setState(() => _error = 'Erreur: $e');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  void _goToSignUp() {
+    Navigator.of(context).pushNamed(AppRoutes.signup);
+  }
+
+  void _goHome() {
+    Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.home, (r) => false);
   }
 
   @override
@@ -56,30 +69,31 @@ class _LoginPageState extends State<LoginPage> {
               TextFormField(
                 controller: _emailCtrl,
                 decoration: const InputDecoration(labelText: 'Email'),
-                validator: (v) =>
-                v != null && v.contains('@') ? null : 'Email invalide',
+                validator: (v) => v != null && v.contains('@') ? null : 'Email invalide',
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _pwdCtrl,
                 obscureText: true,
                 decoration: const InputDecoration(labelText: 'Mot de passe'),
-                validator: (v) =>
-                v != null && v.length >= 4 ? null : 'Min 4 caractères',
+                validator: (v) => v != null && v.length >= 4 ? null : 'Min 4 caractères',
               ),
               const SizedBox(height: 20),
               ElevatedButton(
                 onPressed: _loading ? null : _onLogin,
                 child: _loading
-                    ? const SizedBox(
-                    height: 20, width: 20, child: CircularProgressIndicator())
+                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator())
                     : const Text('Se connecter'),
               ),
-              const SizedBox(height: 16),
-              if (_error != null)
+              const SizedBox(height: 12),
+              TextButton(
+                onPressed: _goToSignUp,
+                child: const Text("Créer un compte"),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
                 Text(_error!, style: const TextStyle(color: Colors.red)),
-              if (_user != null)
-                Text('Bienvenue ${_user!.username} !'),
+              ],
             ],
           ),
         ),

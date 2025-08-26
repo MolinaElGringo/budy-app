@@ -1,29 +1,30 @@
-// Simple global service provider using InheritedWidget.
-// This lets any widget access shared services (e.g., AuthService) without recreating them.
-
+// InheritedWidget simple pour exposer des services globaux.
+// (Garde-le si tu l'utilises déjà; sinon tu pourras migrer vers Riverpod plus tard.)
 import 'package:flutter/widgets.dart';
-import '../features/auth/data/auth_service.dart';
+import '../features/auth/data/auth_repository.dart';
+import '../features/plants/data/plant_service.dart';
+import 'app_config.dart';
 
 class AppServices extends InheritedWidget {
-  // Expose any shared services here:
   final AuthService auth;
+  final PlantService plantService;
+  final AppConfig config;
 
   const AppServices({
     super.key,
     required this.auth,
+    required this.plantService,
+    required this.config,
     required super.child,
   });
 
-  // Helper to read the nearest AppServices from the widget tree.
   static AppServices of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<AppServices>();
-    assert(scope != null, 'AppServices not found in the widget tree.');
+    assert(scope != null, 'AppServices not found in the widgets tree.');
     return scope!;
   }
 
   @override
-  bool updateShouldNotify(AppServices oldWidget) {
-    // Notify dependents if any provided service instance changes.
-    return auth != oldWidget.auth;
-  }
+  bool updateShouldNotify(AppServices old) =>
+      auth != old.auth || plantService != old.plantService || config != old.config;
 }

@@ -1,34 +1,40 @@
-// Application root: provides shared services and sets up MaterialApp (theme, home, router, etc.).
-
+import 'package:application/src/features/home/presentation/home_page.dart';
 import 'package:flutter/material.dart';
-import 'app_services.dart';
-import '../features/auth/data/auth_serv_imp.dart';
-import '../features/auth/data/auth_service.dart';
-import '../features/auth/presentation/login_page.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+import 'app_theme.dart';
+import 'theme_mode_provider.dart';
+import 'navigation/app_router.dart';
+import 'navigation/navigation_service.dart';
+import 'navigation/routes.dart';
+
+import '../features/auth/auth_route_module.dart';
+import '../features/home/home_route_module.dart';
+import 'navigation/route_module.dart';
+
+class MyApp extends ConsumerWidget {
+  MyApp({super.key})
+      : _router = AppRouter(
+    modules: <RouteModule>[
+      AuthRoutes(),
+      HomeRoutes(),
+    ],
+  );
+
+  final AppRouter _router;
 
   @override
-  Widget build(BuildContext context) {
-    // Create service instances ONCE at the top of the tree.
-    // Later, you can inject real implementations (Firebase/REST) here.
-    final AuthService auth = AuthServiceImpl();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeMode = ref.watch(themeModeProvider);
 
-    return AppServices(
-      auth: auth,
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'Budy',
-        theme: ThemeData(
-          // Centralize colors/typography in src/app/theme.dart if you want.
-          useMaterial3: true,
-          colorSchemeSeed: Colors.teal,
-        ),
-        // For now we start on the Login page.
-        // When your router is ready, replace with MaterialApp.router.
-        home: const LoginPage(),
-      ),
+    return MaterialApp(
+      title: 'Budy',
+      theme: lightTheme,
+      darkTheme: darkTheme,
+      themeMode: themeMode,
+      initialRoute: AppRoutes.home,
+      onGenerateRoute: _router.onGenerateRoute,
+      navigatorKey: NavigationService.navigatorKey,
     );
   }
 }
