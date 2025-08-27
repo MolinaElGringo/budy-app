@@ -1,16 +1,16 @@
+// lib/features/shell/presentation/shell_scaffold.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../widgets/top_bar.dart';
 import '../widgets/bottom_nav.dart';
+import '../../../app/navigation/navigation_service.dart';
 import '../../../app/navigation/routes.dart';
 
-/// Scaffold “shell” réutilisable : top bar + bottom nav persistants.
-/// Il enveloppe ton contenu de page (ex: HomePage).
 class ShellScaffold extends ConsumerWidget {
   const ShellScaffold({
     super.key,
     required this.child,
-    this.communityBuilder, // optionnel : contenu Community si tu veux switcher sans route
+    this.communityBuilder,
   });
 
   final Widget child;
@@ -18,37 +18,30 @@ class ShellScaffold extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      body: Column(
-        children: [
-          TopBar(
-            onAvatarTap: () {
-              // TODO: profil
-            },
-            onNotificationsTap: () {
-              Navigator.of(context).pushNamed(AppRoutes.messages);
-            },
-            onSettingsTap: () {
-              Navigator.of(context).pushNamed(AppRoutes.settings);
-            },
-          ),
-          const Divider(height: 1),
-          // Contenu
-          Expanded(child: child),
-          // Bottom nav
-          BottomNav(
-            onGotoGarden: () {
-              // Option simple : naviguer si tu as une route garden
-              if (ModalRoute.of(context)?.settings.name != AppRoutes.home) {
-                Navigator.of(context).pushNamed(AppRoutes.home);
-              }
-            },
-            onGotoCommunity: () {
-              // Pour l’instant route placeholder ; tu pourras la créer plus tard
-              Navigator.of(context).pushNamed(AppRoutes.community);
-            },
-          ),
-        ],
+    return PopScope(
+      // don't let the system pop implicitly; we handle it ourselves
+      canPop: false,
+      onPopInvoked: (didPop) {
+        if (didPop) return;
+        // Unified back: Home -> exit; else -> go Home
+        NavigationService.backUnified();
+      },
+      child: Scaffold(
+        body: Column(
+          children: [
+            TopBar(
+              onAvatarTap: () {},
+              onNotificationsTap: () => NavigationService.goSingleTop(AppRoutes.messages),
+              onSettingsTap: () => NavigationService.goSingleTop(AppRoutes.settings),
+            ),
+            const Divider(height: 1),
+            Expanded(child: child),
+            BottomNav(
+              onGotoGarden: () => NavigationService.goTab(AppRoutes.home),
+              onGotoCommunity: () => NavigationService.goTab(AppRoutes.community),
+            ),
+          ],
+        ),
       ),
     );
   }

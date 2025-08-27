@@ -1,13 +1,13 @@
-// User domain model - represents an application user.
-
 class User {
   final String id;
-  final String username;
   final String email;
+  final String passwordHash;
+  final String? photoUrl;
 
   const User({
     required this.id,
-    required this.username,
     required this.email,
+    required this.passwordHash,
+    this.photoUrl,
   });
 }

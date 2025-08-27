@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/services.dart'; // <-- pour SystemNavigator.pop
-import '../shell_nav_provider.dart';
+
+import '../shell_nav_provider.dart'; // keep your current location for the provider
+import '../../../app/navigation/navigation_service.dart';
+import '../../../app/navigation/routes.dart';
 
 class BottomNav extends ConsumerWidget {
   const BottomNav({
@@ -19,6 +21,11 @@ class BottomNav extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final selected = ref.watch(selectedTabProvider);
 
+    // Decide icon/tooltip based on current route
+    final isHome = NavigationService.currentRouteName == AppRoutes.home;
+    final backIcon = isHome ? Icons.exit_to_app : Icons.arrow_back;
+    final backTooltip = isHome ? 'Exit' : 'Back';
+
     return SafeArea(
       top: false,
       child: Container(
@@ -26,20 +33,17 @@ class BottomNav extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
-          boxShadow: const [BoxShadow(blurRadius: 6, spreadRadius: -2, offset: Offset(0, -2))],
+          boxShadow: const [
+            BoxShadow(blurRadius: 6, spreadRadius: -2, offset: Offset(0, -2)),
+          ],
         ),
         child: Row(
           children: [
+            // Unified back: Home -> exit app; else -> go Home (clear stack)
             IconButton(
-              tooltip: 'Back',
-              onPressed: () {
-                if (Navigator.of(context).canPop()) {
-                  (onBack ?? () => Navigator.of(context).maybePop())();
-                } else {
-                  SystemNavigator.pop(); // quitte l’app (Android)
-                }
-              },
-              icon: const Icon(Icons.arrow_back),
+              tooltip: backTooltip,
+              onPressed: () => NavigationService.backUnified(),
+              icon: Icon(backIcon),
             ),
             const Spacer(),
             _NavButton(
@@ -96,7 +100,10 @@ class _NavButton extends StatelessWidget {
           children: [
             Icon(icon, color: color),
             const SizedBox(width: 6),
-            Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w600)),
+            Text(
+              label,
+              style: TextStyle(color: color, fontWeight: FontWeight.w600),
+            ),
           ],
         ),
       ),

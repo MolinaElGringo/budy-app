@@ -1,0 +1,1 @@
+enum MetricType { temperature, humidity }
