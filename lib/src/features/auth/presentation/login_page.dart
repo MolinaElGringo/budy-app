@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../app/app_services.dart';
 import '../../../app/navigation/routes.dart';
-import '../../../core/domain/user.dart';
+import '../../../core/domain/entities/user.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});

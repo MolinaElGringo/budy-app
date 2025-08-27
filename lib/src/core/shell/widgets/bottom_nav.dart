@@ -1,30 +1,25 @@
+// @author:     Sebastian Diaz
+// Purpose:     Bottom navigation bar with tab switching and back/exit button.
+// Comments:    Works with selectedTabProvider and IndexedStack.
+// Date:        27.08.2025
+// -----------------------------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../shell_nav_provider.dart'; // keep your current location for the provider
-import '../../../app/navigation/navigation_service.dart';
-import '../../../app/navigation/routes.dart';
+import '../shell_nav_provider.dart';
 
 class BottomNav extends ConsumerWidget {
-  const BottomNav({
-    super.key,
-    this.onBack,
-    this.onGotoGarden,
-    this.onGotoCommunity,
-  });
-
-  final VoidCallback? onBack;
-  final VoidCallback? onGotoGarden;
-  final VoidCallback? onGotoCommunity;
+  const BottomNav({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final selected = ref.watch(selectedTabProvider);
+    final tab = ref.watch(selectedTabProvider);
 
-    // Decide icon/tooltip based on current route
-    final isHome = NavigationService.currentRouteName == AppRoutes.home;
-    final backIcon = isHome ? Icons.exit_to_app : Icons.arrow_back;
-    final backTooltip = isHome ? 'Exit' : 'Back';
+    final isGarden = tab == ShellTab.garden;
+    final icon = isGarden ? Icons.exit_to_app : Icons.arrow_back;
+    final tooltip = isGarden ? 'Exit app' : 'Back to Garden';
 
     return SafeArea(
       top: false,
@@ -39,31 +34,30 @@ class BottomNav extends ConsumerWidget {
         ),
         child: Row(
           children: [
-            // Unified back: Home -> exit app; else -> go Home (clear stack)
             IconButton(
-              tooltip: backTooltip,
-              onPressed: () => NavigationService.backUnified(),
-              icon: Icon(backIcon),
+              tooltip: tooltip,
+              onPressed: () {
+                if (isGarden) {
+                  SystemNavigator.pop(); // exit app
+                } else {
+                  ref.read(selectedTabProvider.notifier).state = ShellTab.garden;
+                }
+              },
+              icon: Icon(icon),
             ),
             const Spacer(),
             _NavButton(
               label: 'Garden',
               icon: Icons.spa_outlined,
-              selected: selected == ShellTab.garden,
-              onTap: () {
-                ref.read(selectedTabProvider.notifier).state = ShellTab.garden;
-                onGotoGarden?.call();
-              },
+              selected: isGarden,
+              onTap: () => ref.read(selectedTabProvider.notifier).state = ShellTab.garden,
             ),
             const SizedBox(width: 24),
             _NavButton(
               label: 'Community',
               icon: Icons.groups_outlined,
-              selected: selected == ShellTab.community,
-              onTap: () {
-                ref.read(selectedTabProvider.notifier).state = ShellTab.community;
-                onGotoCommunity?.call();
-              },
+              selected: tab == ShellTab.community,
+              onTap: () => ref.read(selectedTabProvider.notifier).state = ShellTab.community,
             ),
           ],
         ),
@@ -77,13 +71,13 @@ class _NavButton extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.selected,
-    required this.onTap,
+    this.onTap,
   });
 
   final String label;
   final IconData icon;
   final bool selected;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -100,10 +94,7 @@ class _NavButton extends StatelessWidget {
           children: [
             Icon(icon, color: color),
             const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(color: color, fontWeight: FontWeight.w600),
-            ),
+            Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w600)),
           ],
         ),
       ),

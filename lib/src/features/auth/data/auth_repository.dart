@@ -1,6 +1,6 @@
 // AuthService interface. Defines the authentication contract for the application.
 
-import '../../../core/domain/user.dart';
+import '../../../core/domain/entities/user.dart';
 
 abstract class AuthService {
   Future<User> signIn({

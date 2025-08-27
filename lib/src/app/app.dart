@@ -1,4 +1,10 @@
-import 'package:application/src/features/home/presentation/home_page.dart';
+// @author:     Sebastian Diaz
+// Purpose:     Entry point widget of the Budy app.
+// Comments:    Initializes theme, router and navigation for non-shell routes.
+// Date:        27.08.2025
+// -----------------------------------------------------------------------------------------
+
+import 'package:application/src/features/incident/incidents_route_module.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,13 +13,13 @@ import 'theme_mode_provider.dart';
 import 'navigation/app_router.dart';
 import 'navigation/navigation_service.dart';
 import 'navigation/routes.dart';
+import 'navigation/route_module.dart';
 
 import '../features/auth/auth_route_module.dart';
 import '../features/home/home_route_module.dart';
-import 'navigation/route_module.dart';
 import '../features/community/community_route_module.dart';
 import '../features/messages/messages_route_module.dart';
-import '../features/alerts/alerts_route_module.dart';
+import '../features/incident/incidents_route_module.dart';
 import '../features/settings/settings_route_module.dart';
 
 class MyApp extends ConsumerWidget {
@@ -24,7 +30,7 @@ class MyApp extends ConsumerWidget {
       HomeRoutes(),
       CommunityRoutes(),
       MessagesRoutes(),
-      AlertsRoutes(),
+      IncidentsRoutes(),
       SettingsRoutes(),
     ],
   );
@@ -37,12 +43,17 @@ class MyApp extends ConsumerWidget {
 
     return MaterialApp(
       title: 'Budy',
+      debugShowCheckedModeBanner: false,
       theme: lightTheme,
       darkTheme: darkTheme,
       themeMode: themeMode,
-      initialRoute: AppRoutes.home,
-      onGenerateRoute: _router.onGenerateRoute,
       navigatorKey: NavigationService.navigatorKey,
+
+      // Initial route should be the shell (manages tabs like Garden/Community)
+      initialRoute: AppRoutes.home,
+
+      // All non-shell routes (login, signup, incident…) handled here
+      onGenerateRoute: _router.onGenerateRoute,
     );
   }
 }
