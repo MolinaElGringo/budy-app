@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../shell_nav_provider.dart';
+import '../shell/shell_nav_provider.dart';
 
 class BottomNav extends ConsumerWidget {
   const BottomNav({super.key});

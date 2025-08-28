@@ -1,19 +1,18 @@
 // @author:     Sebastian Diaz
-// Purpose:
-// Comments:
-// Date:        27.08.2025
+// Purpose:     App shell with persistent TopBar/BottomNav and tabbed center.
+// Comments:    Uses IndexedStack for tabs; pushes overlays on root navigator.
+// Date:        28.08.2025
 // -----------------------------------------------------------------------------------------
 
-
-// shell_scaffold.dart
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../shell_nav_provider.dart';
-import '../widgets/top_bar.dart';
-import '../widgets/bottom_nav.dart';
-import '../../../app/navigation/routes.dart'; // pour AppRoutes
+import '../../widgets/top_bar.dart';
+import '../../widgets/bottom_nav.dart';
+import '../../../app/navigation/routes.dart'; // AppRoutes
+import '../../../features/garden/presentation/garden_page.dart';
 
 class ShellScaffold extends ConsumerWidget {
   const ShellScaffold({
@@ -33,11 +32,10 @@ class ShellScaffold extends ConsumerWidget {
 
     final Widget bodyContent = useTabs
         ? IndexedStack(
-      // Deux enfants: 0=garden, 1=community
-      index: currentTab.index,
+      index: currentTab.index, // 0=garden, 1=community
       children: const [
-        Center(child: Text("Garden Page")),    // remplace par ta vraie page
-        Center(child: Text("Community Page")), // remplace par ta vraie page
+        GardenPage(),
+        _CommunityPlaceholder(),
       ],
     )
         : (child ?? const SizedBox.shrink());
@@ -47,21 +45,21 @@ class ShellScaffold extends ConsumerWidget {
       onPopInvoked: (didPop) async {
         if (didPop) return;
 
-        // 1) Si une page overlay (incident/settings ou autre) est ouverte, on la pop.
+        // 1) Pop an overlay page first (incident/settings/etc.)
         final rootNav = Navigator.of(context, rootNavigator: true);
         if (rootNav.canPop()) {
           rootNav.pop();
           return;
         }
 
-        // 2) Sinon, si on n'est pas sur Home (Garden), on revient à Home.
+        // 2) If not on Home (Garden), go back to Home
         final tab = ref.read(selectedTabProvider);
         if (tab != ShellTab.garden) {
           ref.read(selectedTabProvider.notifier).state = ShellTab.garden;
           return;
         }
 
-        // 3) Sinon, on quitte l'app.
+        // 3) Exit app from Home
         await SystemNavigator.pop();
       },
       child: Scaffold(
@@ -73,12 +71,12 @@ class ShellScaffold extends ConsumerWidget {
                 appName: title ?? "Budy",
                 onAvatarTap: () {},
                 onNotificationsTap: () {
-                  // IMPORTANT: on pousse l'overlay SANS changer de tab.
+                  // Push overlay WITHOUT touching the tab
                   Navigator.of(context, rootNavigator: true)
                       .pushNamed(AppRoutes.alerts);
                 },
                 onSettingsTap: () {
-                  // IMPORTANT: on pousse l'overlay SANS changer de tab.
+                  // Push overlay WITHOUT touching the tab
                   Navigator.of(context, rootNavigator: true)
                       .pushNamed(AppRoutes.settings);
                 },
@@ -91,5 +89,14 @@ class ShellScaffold extends ConsumerWidget {
         ),
       ),
     );
+  }
+}
+
+class _CommunityPlaceholder extends StatelessWidget {
+  const _CommunityPlaceholder();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(child: Text('Community — TODO'));
   }
 }

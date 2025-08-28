@@ -1,5 +1,5 @@
 // @author:     Sebastian Diaz
-// Purpose:     Entry point widget of the Budy app.
+// Purpose:     Entry point widgets of the Budy app.
 // Comments:    Initializes theme, router and navigation for non-shell routes.
 // Date:        27.08.2025
 // -----------------------------------------------------------------------------------------

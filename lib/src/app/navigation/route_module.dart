@@ -6,7 +6,7 @@
 
 import 'package:flutter/material.dart';
 
-/// Map alias for named routes to widget builders.
+/// Map alias for named routes to widgets builders.
 typedef RouteBuilderMap = Map<String, WidgetBuilder>;
 
 /// Contract for route modules (e.g. auth, settings, etc.).
