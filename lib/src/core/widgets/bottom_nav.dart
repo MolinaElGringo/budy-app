@@ -1,23 +1,27 @@
+// @author:     Sebastian Diaz
+// Purpose:     Bottom navigation bar with tab switching and back/exit button.
+// Comments:    Back -> pop root overlay or switch to Garden; else Exit app.
+// Date:        28.08.2025
+// -----------------------------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/services.dart'; // <-- pour SystemNavigator.pop
-import '../shell_nav_provider.dart';
+
+import '../shell/shell_nav_provider.dart';
 
 class BottomNav extends ConsumerWidget {
-  const BottomNav({
-    super.key,
-    this.onBack,
-    this.onGotoGarden,
-    this.onGotoCommunity,
-  });
-
-  final VoidCallback? onBack;
-  final VoidCallback? onGotoGarden;
-  final VoidCallback? onGotoCommunity;
+  const BottomNav({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final selected = ref.watch(selectedTabProvider);
+    final tab = ref.watch(selectedTabProvider);
+    final isGarden = tab == ShellTab.garden;
+    final rootCanPop = Navigator.of(context, rootNavigator: true).canPop();
+
+    final showBack = rootCanPop || !isGarden;
+    final icon = showBack ? Icons.arrow_back : Icons.exit_to_app;
+    final tooltip = showBack ? 'Back' : 'Exit';
 
     return SafeArea(
       top: false,
@@ -26,39 +30,43 @@ class BottomNav extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
-          boxShadow: const [BoxShadow(blurRadius: 6, spreadRadius: -2, offset: Offset(0, -2))],
+          boxShadow: const [
+            BoxShadow(blurRadius: 6, spreadRadius: -2, offset: Offset(0, -2)),
+          ],
         ),
         child: Row(
           children: [
             IconButton(
-              tooltip: 'Back',
-              onPressed: () {
-                if (Navigator.of(context).canPop()) {
-                  (onBack ?? () => Navigator.of(context).maybePop())();
-                } else {
-                  SystemNavigator.pop(); // quitte l’app (Android)
+              tooltip: tooltip,
+              onPressed: () async {
+                if (rootCanPop) {
+                  Navigator.of(context, rootNavigator: true).pop();
+                  return;
                 }
+                if (!isGarden) {
+                  ref.read(selectedTabProvider.notifier).state = ShellTab.garden;
+                  return;
+                }
+                await SystemNavigator.pop(); // Exit app
               },
-              icon: const Icon(Icons.arrow_back),
+              icon: Icon(icon),
             ),
             const Spacer(),
             _NavButton(
               label: 'Garden',
               icon: Icons.spa_outlined,
-              selected: selected == ShellTab.garden,
+              selected: isGarden,
               onTap: () {
                 ref.read(selectedTabProvider.notifier).state = ShellTab.garden;
-                onGotoGarden?.call();
               },
             ),
             const SizedBox(width: 24),
             _NavButton(
               label: 'Community',
               icon: Icons.groups_outlined,
-              selected: selected == ShellTab.community,
+              selected: !isGarden,
               onTap: () {
                 ref.read(selectedTabProvider.notifier).state = ShellTab.community;
-                onGotoCommunity?.call();
               },
             ),
           ],
@@ -73,13 +81,13 @@ class _NavButton extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.selected,
-    required this.onTap,
+    this.onTap,
   });
 
   final String label;
   final IconData icon;
   final bool selected;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {

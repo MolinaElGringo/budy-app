@@ -1,3 +1,9 @@
+// @author:     Sebastian Diaz
+// Purpose:     Displays the top bar with app title and optional action buttons.
+// Comments:    Stateless, configurable via callbacks.
+// Date:        27.08.2025
+// -----------------------------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
 
 class TopBar extends StatelessWidget {
@@ -42,16 +48,18 @@ class TopBar extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              IconButton(
-                tooltip: 'Notifications',
-                onPressed: onNotificationsTap,
-                icon: const Icon(Icons.notifications_none),
-              ),
-              IconButton(
-                tooltip: 'Settings',
-                onPressed: onSettingsTap,
-                icon: const Icon(Icons.settings_outlined),
-              ),
+              if (onNotificationsTap != null)
+                IconButton(
+                  tooltip: 'Notifications',
+                  onPressed: onNotificationsTap,
+                  icon: const Icon(Icons.notifications_none),
+                ),
+              if (onSettingsTap != null)
+                IconButton(
+                  tooltip: 'Settings',
+                  onPressed: onSettingsTap,
+                  icon: const Icon(Icons.settings_outlined),
+                ),
             ],
           ),
         ),

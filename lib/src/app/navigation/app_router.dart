@@ -1,3 +1,9 @@
+// @author:     Sebastian Diaz
+// Purpose:     Generates app routes outside the Shell (login, signup…).
+// Comments:    Collects routes from modules and delegates shell to main route.
+// Date:        27.08.2025
+// -----------------------------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
 import 'route_module.dart';
 
@@ -11,9 +17,14 @@ class AppRouter {
 
   Route<dynamic> onGenerateRoute(RouteSettings settings) {
     final builder = _routes[settings.name];
+
     if (builder != null) {
-      return MaterialPageRoute(builder: builder, settings: settings);
+      return MaterialPageRoute(
+        builder: builder,
+        settings: settings,
+      );
     }
+
     // 404 fallback
     return MaterialPageRoute(
       builder: (_) => const Scaffold(

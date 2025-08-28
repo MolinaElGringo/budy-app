@@ -1,3 +1,10 @@
+// @author:     Sebastian Diaz
+// Purpose:
+// Comments:
+// Date:        27.08.2025
+// -----------------------------------------------------------------------------------------
+
+
 import 'package:flutter/material.dart';
 import '../../../app/app_services.dart';
 import '../../../app/navigation/routes.dart';
@@ -18,7 +25,7 @@ class _SignUpPageState extends State<SignUpPage> {
   String? _error;
 
   void _goHome() =>
-      Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.home, (r) => false);
+      Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.garden, (r) => false);
 
   Future<void> _onSignUp() async {
     if (!_formKey.currentState!.validate()) return;
