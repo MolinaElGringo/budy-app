@@ -7,6 +7,8 @@ import '../../core/shell/presentation/shell_scaffold.dart';
 class CommunityRoutes implements RouteModule {
   @override
   RouteBuilderMap get routes => {
-    AppRoutes.community: (_) => const ShellScaffold(),
+    AppRoutes.community: (_) => const ShellScaffold(
+      child: CommunityPage(),
+    ),
   };
 }

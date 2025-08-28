@@ -14,7 +14,8 @@ import '../../core/shell/presentation/shell_scaffold.dart';
 class HomeRoutes implements RouteModule {
   @override
   RouteBuilderMap get routes => {
-    // The /home route starts the ShellScaffold with Garden tab by default
-    AppRoutes.home: (_) => const ShellScaffold(),
+    AppRoutes.home: (_) => const ShellScaffold(useTabs: true),
   };
 }
+
+

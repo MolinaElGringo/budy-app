@@ -1,7 +1,7 @@
 // @author:     Sebastian Diaz
 // Purpose:     Bottom navigation bar with tab switching and back/exit button.
-// Comments:    Works with selectedTabProvider and IndexedStack.
-// Date:        27.08.2025
+// Comments:    Back -> pop root overlay or switch to Garden; else Exit app.
+// Date:        28.08.2025
 // -----------------------------------------------------------------------------------------
 
 import 'package:flutter/material.dart';
@@ -16,10 +16,12 @@ class BottomNav extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tab = ref.watch(selectedTabProvider);
-
     final isGarden = tab == ShellTab.garden;
-    final icon = isGarden ? Icons.exit_to_app : Icons.arrow_back;
-    final tooltip = isGarden ? 'Exit app' : 'Back to Garden';
+    final rootCanPop = Navigator.of(context, rootNavigator: true).canPop();
+
+    final showBack = rootCanPop || !isGarden;
+    final icon = showBack ? Icons.arrow_back : Icons.exit_to_app;
+    final tooltip = showBack ? 'Back' : 'Exit';
 
     return SafeArea(
       top: false,
@@ -36,12 +38,16 @@ class BottomNav extends ConsumerWidget {
           children: [
             IconButton(
               tooltip: tooltip,
-              onPressed: () {
-                if (isGarden) {
-                  SystemNavigator.pop(); // exit app
-                } else {
-                  ref.read(selectedTabProvider.notifier).state = ShellTab.garden;
+              onPressed: () async {
+                if (rootCanPop) {
+                  Navigator.of(context, rootNavigator: true).pop();
+                  return;
                 }
+                if (!isGarden) {
+                  ref.read(selectedTabProvider.notifier).state = ShellTab.garden;
+                  return;
+                }
+                await SystemNavigator.pop(); // Exit app
               },
               icon: Icon(icon),
             ),
@@ -50,14 +56,18 @@ class BottomNav extends ConsumerWidget {
               label: 'Garden',
               icon: Icons.spa_outlined,
               selected: isGarden,
-              onTap: () => ref.read(selectedTabProvider.notifier).state = ShellTab.garden,
+              onTap: () {
+                ref.read(selectedTabProvider.notifier).state = ShellTab.garden;
+              },
             ),
             const SizedBox(width: 24),
             _NavButton(
               label: 'Community',
               icon: Icons.groups_outlined,
-              selected: tab == ShellTab.community,
-              onTap: () => ref.read(selectedTabProvider.notifier).state = ShellTab.community,
+              selected: !isGarden,
+              onTap: () {
+                ref.read(selectedTabProvider.notifier).state = ShellTab.community;
+              },
             ),
           ],
         ),

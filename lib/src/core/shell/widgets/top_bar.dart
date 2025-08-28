@@ -48,16 +48,18 @@ class TopBar extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              IconButton(
-                tooltip: 'Notifications',
-                onPressed: onNotificationsTap,
-                icon: const Icon(Icons.notifications_none),
-              ),
-              IconButton(
-                tooltip: 'Settings',
-                onPressed: onSettingsTap,
-                icon: const Icon(Icons.settings_outlined),
-              ),
+              if (onNotificationsTap != null)
+                IconButton(
+                  tooltip: 'Notifications',
+                  onPressed: onNotificationsTap,
+                  icon: const Icon(Icons.notifications_none),
+                ),
+              if (onSettingsTap != null)
+                IconButton(
+                  tooltip: 'Settings',
+                  onPressed: onSettingsTap,
+                  icon: const Icon(Icons.settings_outlined),
+                ),
             ],
           ),
         ),
