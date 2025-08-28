@@ -1,11 +1,9 @@
 // @author:     Sebastian Diaz
-// Purpose:
-// Comments:
+// Purpose:     represents a measurement linking a reading session to a metric with a recorded value.
+// Comments:    -
 // Date:        27.08.2025
 // -----------------------------------------------------------------------------------------
 
-
-/// Table d’association ReadingSession ↔ Metric avec une valeur lue.
 class Measurement {
   final String id;
   final String readingSessionId;

@@ -1,11 +1,9 @@
 // @author:     Sebastian Diaz
-// Purpose:
-// Comments:
+// Purpose:     Association table Variety ↔ Metric with recommended min/max values.
+// Comments:    -
 // Date:        27.08.2025
 // -----------------------------------------------------------------------------------------
 
-
-/// Table d’association Variety ↔ Metric avec min/max recommandés.
 class Recommendation {
   final String id;
   final String varietyId;

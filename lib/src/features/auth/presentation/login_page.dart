@@ -1,9 +1,8 @@
 // @author:     Sebastian Diaz
-// Purpose:
-// Comments:
+// Purpose:     Login page for user authentication.
+// Comments:    -
 // Date:        27.08.2025
 // -----------------------------------------------------------------------------------------
-
 
 import 'package:flutter/material.dart';
 import '../../../app/app_services.dart';

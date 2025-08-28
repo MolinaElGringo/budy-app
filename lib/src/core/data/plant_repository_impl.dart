@@ -1,7 +1,17 @@
-import '../domain/entities/plant.dart';
-import '../domain/repository/plant_repository.dart';
-import 'remote/dto/plant_dto.dart';
-import 'remote/plant_remote_ds.dart';
+// @author:     Sebastian Diaz
+// Purpose:     implements the PlantRepository interface to manage plant data.
+// Comments:    -
+// Date:        28.08.2025
+// -----------------------------------------------------------------------------------------
+// Purpose: Repository implementation
+// -----------------------------------------------------------------------------------------
+
+import 'package:application/src/core/domain/entities/plant.dart';
+import 'package:application/src/core/domain/entities/plant_snapshot.dart';
+import 'package:application/src/core/domain/entities/plant_with_snapshot.dart';
+import 'package:application/src/core/domain/repository/plant_repository.dart';
+import 'package:application/src/core/data/remote/dto/plant_dto.dart';
+import 'package:application/src/core/data/remote/plant_remote_ds.dart';
 
 class PlantRepositoryImpl implements PlantRepository {
   PlantRepositoryImpl(this._remote);
@@ -10,7 +20,7 @@ class PlantRepositoryImpl implements PlantRepository {
   Plant _toDomain(PlantListItemDto d) => Plant(
     id: d.id,
     userId: d.userId,
-    varietyId: d.type,     // map "type" -> varietyId (string for now)
+    varietyId: d.type,
     name: d.name,
     imageUrl: d.imageUrl,
     buddyId: d.buddyId,
@@ -18,7 +28,9 @@ class PlantRepositoryImpl implements PlantRepository {
 
   PlantWithSnapshot _bundle(PlantListItemDto d) => PlantWithSnapshot(
     plant: _toDomain(d),
-    snapshot: PlantSnapshot(humidity: d.humidity, temperature: d.temperature),
+    snapshot: (d.humidity == null && d.temperature == null)
+        ? null
+        : PlantSnapshot(humidity: d.humidity, temperature: d.temperature),
   );
 
   @override

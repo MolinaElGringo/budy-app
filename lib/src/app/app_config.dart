@@ -1,6 +1,6 @@
 // @author:     Sebastian Diaz
-// Purpose:
-// Comments:
+// Purpose:     Feature toggles / flags runtime (dev helpers).
+// Comments:    -
 // Date:        27.08.2025
 // -----------------------------------------------------------------------------------------
 

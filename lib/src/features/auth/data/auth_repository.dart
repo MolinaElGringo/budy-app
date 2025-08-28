@@ -1,11 +1,8 @@
 // @author:     Sebastian Diaz
-// Purpose:
-// Comments:
+// Purpose:     Defines the interface for authentication services.
+// Comments:    -
 // Date:        27.08.2025
 // -----------------------------------------------------------------------------------------
-
-
-// AuthService interface. Defines the authentication contract for the application.
 
 import '../../../core/domain/entities/user.dart';
 

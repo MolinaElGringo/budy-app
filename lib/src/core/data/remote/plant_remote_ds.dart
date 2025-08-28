@@ -1,7 +1,13 @@
-// Remote data-source: knows the concrete API paths.
+// @author:     Sebastian Diaz
+// Purpose:     Implements the remote data source for fetching plant data.
+// Comments:    -
+// Date:        28.08.2025
+// -----------------------------------------------------------------------------------------
+// Purpose: Remote data source
+// -----------------------------------------------------------------------------------------
 
-import '../../../core/network/api_client.dart';
-import 'dto/plant_dto.dart';
+import 'package:application/src/core/network/api_client.dart';
+import 'package:application/src/core/data/remote/dto/plant_dto.dart';
 
 class PlantRemoteDataSource {
   PlantRemoteDataSource(this._api);
@@ -16,6 +22,6 @@ class PlantRemoteDataSource {
 
   Future<PlantDetailDto> fetchPlantDetail(String plantId) async {
     final obj = await _api.getJson('/plant/$plantId');
-    return PlantDetailDto.fromJson(obj);
+    return PlantDetailDto.fromJson(obj as Map<String, dynamic>);
   }
 }

@@ -1,10 +1,16 @@
+// @author:     Sebastian Diaz
+// Purpose:     Implements the GardenPage which displays a list of plants for a user.
+// Comments:    -
+// Date:        28.08.2025
+// -----------------------------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
-import '../../../core/network/api_client.dart';
-import '../../../core/data/plant_repository_impl.dart';
-import '../../../core/data/remote/plant_remote_ds.dart';
-import '../../../core/domain/entities/plant.dart';
-import '../../../core/domain/repository/plant_repository.dart';
-import '../widgets/plant_tile.dart';
+import 'package:application/src/core/domain/entities/plant_with_snapshot.dart';
+import 'package:application/src/core/network/api_client.dart';
+import 'package:application/src/core/data/plant_repository_impl.dart';
+import 'package:application/src/core/data/remote/plant_remote_ds.dart';
+import 'package:application/src/core/domain/repository/plant_repository.dart';
+import 'package:application/src/features/garden/widgets/plant_tile.dart';
 
 class GardenPage extends StatefulWidget {
   const GardenPage({super.key});

@@ -1,11 +1,9 @@
 // @author:     Sebastian Diaz
-// Purpose:
-// Comments:
+// Purpose:     represents an incident
+// Comments:    -
 // Date:        27.08.2025
 // -----------------------------------------------------------------------------------------
 
-
-/// Déclenché par une Alarm pour un User (ex: dépassement de seuil).
 class Incident {
   final String id;
   final String userId;

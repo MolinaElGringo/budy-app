@@ -1,6 +1,6 @@
 // @author:     Sebastian Diaz
-// Purpose:
-// Comments:
+// Purpose:     Provides a Riverpod StateProvider to manage the app's ThemeMode.
+// Comments:    -
 // Date:        27.08.2025
 // -----------------------------------------------------------------------------------------
 

@@ -1,11 +1,9 @@
 // @author:     Sebastian Diaz
-// Purpose:
-// Comments:
+// Purpose:     represents a reading session for a plant containing measurements.
+// Comments:    -
 // Date:        27.08.2025
 // -----------------------------------------------------------------------------------------
 
-
-/// Un instant de lecture pour une plante (contient des Measurements).
 class ReadingSession {
   final String id;
   final String plantId;

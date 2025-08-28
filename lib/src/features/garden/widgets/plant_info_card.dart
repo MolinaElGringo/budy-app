@@ -1,12 +1,14 @@
+// Purpose: Right column info card (overflow-safe)
+// -----------------------------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
-import 'shared/info_row.dart';
 
 class PlantInfoCard extends StatelessWidget {
   const PlantInfoCard({
     super.key,
     required this.name,
-    this.humidity,
-    this.temperature,
+    required this.humidity,
+    required this.temperature,
     this.borderRadius = 16,
   });
 
@@ -15,100 +17,120 @@ class PlantInfoCard extends StatelessWidget {
   final double? temperature;
   final double borderRadius;
 
-  // Simple derived status from readings (tweak thresholds later).
-  (IconData, Color, String) _status(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
-    if (humidity == null || temperature == null) {
-      return (Icons.info_outline, c.primary, 'Unknown');
-    }
-    if (humidity! >= 30 && humidity! <= 70 && temperature! >= 15 && temperature! <= 28) {
-      return (Icons.check_circle, Colors.green, 'Healthy');
-    }
-    if (humidity! > 70) {
-      return (Icons.warning_amber_rounded, Colors.orange, 'Slightly overwatered');
-    }
-    return (Icons.info_outline, c.primary, 'Needs attention');
-  }
-
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
-    final (icon, iconColor, statusText) = _status(context);
+    final scheme = Theme.of(context).colorScheme;
 
-    return LayoutBuilder(
-      builder: (context, c) {
-        final maxLabelW = (c.maxWidth * 0.4).clamp(84.0, 104.0);
-        return Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: BorderRadius.circular(borderRadius),
-            border: Border.all(color: colors.outlineVariant),
-            boxShadow: [
-              BoxShadow(
-                blurRadius: 10,
-                spreadRadius: -4,
-                offset: const Offset(0, 4),
-                color: Colors.black.withOpacity(0.08),
-              ),
-            ],
+    String statusText;
+    IconData statusIcon;
+    Color statusColor;
+
+    // Mini logique de statut (à raffiner plus tard)
+    if (humidity != null && humidity! > 80) {
+      statusText = 'Overwatered?';
+      statusIcon = Icons.warning_amber_rounded;
+      statusColor = Colors.orange;
+    } else {
+      statusText = 'Stable';
+      statusIcon = Icons.check_circle;
+      statusColor = Colors.green;
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(borderRadius),
+        boxShadow: [
+          BoxShadow(
+            blurRadius: 10,
+            spreadRadius: -4,
+            offset: const Offset(0, 4),
+            color: Colors.black.withOpacity(0.08),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        ],
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header line
+          Row(
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      color: colors.surfaceVariant,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.info_outline, size: 18),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      name,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                ],
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: scheme.surfaceVariant,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.spa, size: 18),
               ),
-              const SizedBox(height: 8),
-              InfoRow(
-                label: 'Status',
-                maxLabelWidth: maxLabelW,
-                leading: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(icon, size: 16, color: iconColor),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(statusText, overflow: TextOverflow.ellipsis, softWrap: false),
-                    ),
-                  ],
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  name,
+                  style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
-              if (humidity != null)
-                InfoRow(
-                  label: 'Soil moisture',
-                  maxLabelWidth: maxLabelW,
-                  leading: Text('~${humidity!.toStringAsFixed(0)}%'),
-                ),
-              if (temperature != null)
-                InfoRow(
-                  label: 'Temp',
-                  maxLabelWidth: maxLabelW,
-                  leading: Text('~${temperature!.toStringAsFixed(0)} °C'),
-                ),
             ],
           ),
-        );
-      },
+          const SizedBox(height: 8),
+
+          _line(
+            context,
+            'Status',
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(statusIcon, size: 16, color: statusColor),
+                const SizedBox(width: 6),
+                Flexible(child: Text(statusText, overflow: TextOverflow.ellipsis)),
+              ],
+            ),
+          ),
+          _line(context, 'Soil moisture',
+              Text(humidity == null ? '–' : '~${humidity!.toStringAsFixed(0)}%')),
+          _line(context, 'Temp',
+              Text(temperature == null ? '–' : '~${temperature!.toStringAsFixed(0)} °C')),
+          _line(
+            context,
+            'Next watering',
+            const Icon(Icons.calendar_today, size: 16),
+            trailingText: '—', // TODO: brancher ta donnée quand dispo
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _line(BuildContext context, String label, Widget leading, {String? trailingText}) {
+    final labelStyle = const TextStyle(fontWeight: FontWeight.w600);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          SizedBox(
+            width: 100,
+            child: Text(label, style: labelStyle, overflow: TextOverflow.ellipsis, softWrap: false),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Wrap(
+              spacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                leading,
+                if (trailingText != null)
+                  Text(trailingText, overflow: TextOverflow.ellipsis, softWrap: false),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -1,14 +1,20 @@
 // NOTE: Match these field names to your Swagger responses.
-// Adjust keys if your API differs.
+// @author:     Sebastian Diaz
+// Purpose:     represents Plant DTOs for API communication.
+// Comments:    -
+// Date:        28.08.2025
+// -----------------------------------------------------------------------------------------
+// Purpose: DTOs that match the Swagger responses
+// -----------------------------------------------------------------------------------------
 
-// DTOs that match the Swagger fields you shared.
+import '../../../network/json.dart';
 
 class PlantListItemDto {
   final String id;
   final String userId;
   final String name;
-  final String type;          // map -> varietyId
-  final String? imageUrl;     // "image_url"
+  final String type;          // -> varietyId
+  final String? imageUrl;     // "image_url" | "imageUrl"
   final double? humidity;     // %
   final double? temperature;  // °C
   final String? buddyId;
@@ -25,21 +31,15 @@ class PlantListItemDto {
   });
 
   factory PlantListItemDto.fromJson(Map<String, dynamic> json) {
-    double? _d(Object? v) {
-      if (v is num) return v.toDouble();
-      if (v is String) return double.tryParse(v);
-      return null;
-    }
-
     return PlantListItemDto(
       id: json['id'] as String,
       userId: json['userId'] as String,
       name: json['name'] as String,
       type: (json['type'] ?? '') as String,
       imageUrl: (json['image_url'] ?? json['imageUrl']) as String?,
-      humidity: _d(json['humidity']),
-      temperature: _d(json['temperature']),
-      buddyId: json['buddy_id'] as String?,
+      humidity: asDouble(json['humidity']),
+      temperature: asDouble(json['temperature']),
+      buddyId: (json['buddy_id'] ?? json['buddyId']) as String?,
     );
   }
 }
@@ -59,9 +59,11 @@ class PlantDetailDto {
   factory PlantDetailDto.fromJson(Map<String, dynamic> json) {
     final head = PlantListItemDto.fromJson(json);
     final hum = (json['humidity'] as List<dynamic>? ?? const [])
-        .cast<Map<String, dynamic>>();
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
     final tmp = (json['temperature'] as List<dynamic>? ?? const [])
-        .cast<Map<String, dynamic>>();
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
     return PlantDetailDto(
       head: head,
       humiditySeries: hum,

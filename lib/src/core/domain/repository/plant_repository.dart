@@ -1,6 +1,13 @@
-import '../entities/plant.dart';
+// @author:     Sebastian Diaz
+// Purpose:     Implements the GardenPage which displays a list of plants for a user.
+// Comments:    -
+// Date:        28.08.2025
+// -----------------------------------------------------------------------------------------
+// Purpose: Abstraction the UI depends on. Impl lives in /data.
+// -----------------------------------------------------------------------------------------
 
-/// Abstraction the UI depends on. Impl lives in /data.
+import '../entities/plant_with_snapshot.dart';
+
 abstract class PlantRepository {
   Future<List<PlantWithSnapshot>> getPlantsForUser(String userId);
   Future<PlantWithSnapshot> getPlantDetail(String plantId);

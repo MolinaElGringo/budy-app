@@ -1,6 +1,6 @@
 // @author:     Sebastian Diaz
-// Purpose:
-// Comments:
+// Purpose:     Sign Up Page for user registration.
+// Comments:    -
 // Date:        27.08.2025
 // -----------------------------------------------------------------------------------------
 

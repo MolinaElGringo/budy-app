@@ -1,12 +1,12 @@
 // @author:     Sebastian Diaz
-// Purpose:
-// Comments:
+// Purpose:     Exposes global services via an InheritedWidget.
+// Comments:    -
 // Date:        27.08.2025
 // -----------------------------------------------------------------------------------------
 
-
 // InheritedWidget simple pour exposer des services globaux.
 // (Garde-le si tu l'utilises déjà; sinon tu pourras migrer vers Riverpod plus tard.)
+
 import 'package:flutter/widgets.dart';
 import '../features/auth/data/auth_repository.dart';
 import 'app_config.dart';
