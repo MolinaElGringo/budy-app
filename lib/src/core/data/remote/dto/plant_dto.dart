@@ -8,7 +8,7 @@ class PlantListItemDto {
   final String userId;
   final String name;
   final String type;          // map -> varietyId
-  final String? image;     // "image_url"
+  final String? image;     // "image"
   final double? humidity;     // %
   final double? temperature;  // °C
   final String? buddyId;
@@ -36,7 +36,7 @@ class PlantListItemDto {
       userId: json['userId'] as String,
       name: json['name'] as String,
       type: (json['type'] ?? '') as String,
-      image: (json['image_url'] ?? json['image']) as String?,
+      image: (json['image'] ?? json['image']) as String?,
       humidity: _d(json['humidity']),
       temperature: _d(json['temperature']),
       buddyId: json['buddy_id'] as String?,
