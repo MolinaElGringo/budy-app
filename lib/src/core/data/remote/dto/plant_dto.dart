@@ -42,10 +42,10 @@ class PlantListItemDto {
       userId: json['userId'] as String,
       name: json['name'] as String,
       type: (json['type'] ?? '') as String,
-      imageUrl: (json['image_url'] ?? json['imageUrl']) as String?,
-      humidity: asDouble(json['humidity']),
-      temperature: asDouble(json['temperature']),
-      buddyId: (json['buddy_id'] ?? json['buddyId']) as String?,
+      image: (json['image'] ?? json['image']) as String?,
+      humidity: _d(json['humidity']),
+      temperature: _d(json['temperature']),
+      buddyId: json['buddy_id'] as String?,
     );
   }
 }
