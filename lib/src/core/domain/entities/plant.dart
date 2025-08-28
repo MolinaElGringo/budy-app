@@ -4,14 +4,14 @@
 // Date:        27.08.2025
 // -----------------------------------------------------------------------------------------
 
-// Your domain model (unchanged).
+import 'dart:typed_data';
 
 class Plant {
   final String id;
   final String userId;     // owner
   final String varietyId;  // from API "type" (string for now)
   final String name;
-  final String? imageUrl;
+  final Uint8List? imageBytes; // <- bytes instead of URL/Image
   final String? buddyId;
 
   const Plant({
@@ -19,7 +19,7 @@ class Plant {
     required this.userId,
     required this.varietyId,
     required this.name,
-    this.imageUrl,
+    this.imageBytes,
     this.buddyId,
   });
 
@@ -28,7 +28,7 @@ class Plant {
     String? userId,
     String? varietyId,
     String? name,
-    String? imageUrl,
+    Uint8List? imageBytes,
     String? buddyId,
   }) {
     return Plant(
@@ -36,14 +36,14 @@ class Plant {
       userId: userId ?? this.userId,
       varietyId: varietyId ?? this.varietyId,
       name: name ?? this.name,
-      imageUrl: imageUrl ?? this.imageUrl,
+      imageBytes: imageBytes ?? this.imageBytes,
       buddyId: buddyId ?? this.buddyId,
     );
   }
 
   @override
   String toString() =>
-      'Plant(id: $id, userId: $userId, varietyId: $varietyId, name: $name, imageUrl: $imageUrl, buddyId: $buddyId)';
+      'Plant(id: $id, userId: $userId, varietyId: $varietyId, name: $name, imageBytes: ${imageBytes?.lengthInBytes}, buddyId: $buddyId)';
 
   @override
   bool operator ==(Object other) =>
@@ -54,7 +54,7 @@ class Plant {
               userId == other.userId &&
               varietyId == other.varietyId &&
               name == other.name &&
-              imageUrl == other.imageUrl &&
+              _bytesEq(imageBytes, other.imageBytes) &&
               buddyId == other.buddyId;
 
   @override
@@ -63,6 +63,17 @@ class Plant {
       userId.hashCode ^
       varietyId.hashCode ^
       name.hashCode ^
-      imageUrl.hashCode ^
+      (imageBytes == null ? 0 : imageBytes!.length) ^
       buddyId.hashCode;
+}
+
+// petite aide pour comparer les bytes sans casser l'égalité
+bool _bytesEq(Uint8List? a, Uint8List? b) {
+  if (identical(a, b)) return true;
+  if (a == null || b == null) return false;
+  if (a.lengthInBytes != b.lengthInBytes) return false;
+  for (var i = 0; i < a.lengthInBytes; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
 }

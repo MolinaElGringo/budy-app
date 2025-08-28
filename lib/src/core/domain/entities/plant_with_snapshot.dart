@@ -4,6 +4,7 @@
 // Date:        27.08.2025
 // -----------------------------------------------------------------------------------------
 
+import 'package:application/src/core/domain/entities/plant_snapshot.dart';
 import 'plant.dart';
 
 class PlantWithSnapshot {

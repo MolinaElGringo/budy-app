@@ -7,16 +7,25 @@
 // Purpose: DTOs that match the Swagger responses
 // -----------------------------------------------------------------------------------------
 
-import '../../../network/json.dart';
+// @author:     Sebastian Diaz
+// Purpose:     represents Plant DTOs for API communication.
+// Comments:    -
+// Date:        28.08.2025
+// -----------------------------------------------------------------------------------------
+// Purpose: DTOs that match the Swagger responses
+// -----------------------------------------------------------------------------------------
+
+import 'dart:convert';
+import 'dart:typed_data';
 
 class PlantListItemDto {
   final String id;
   final String userId;
   final String name;
-  final String type;          // map -> varietyId
-  final String? image;     // "image"
-  final double? humidity;     // %
-  final double? temperature;  // °C
+  final String type;             // map -> varietyId
+  final Uint8List? imageBytes;   // <- bytes
+  final double? humidity;        // %
+  final double? temperature;     // °C
   final String? buddyId;
 
   PlantListItemDto({
@@ -24,7 +33,7 @@ class PlantListItemDto {
     required this.userId,
     required this.name,
     required this.type,
-    this.image,
+    this.imageBytes,
     this.humidity,
     this.temperature,
     this.buddyId,
@@ -37,12 +46,31 @@ class PlantListItemDto {
       return null;
     }
 
+    Uint8List? _bytes(Object? v) {
+      if (v == null) return null;
+      // cas 1: base64 string
+      if (v is String) {
+        try {
+          return base64Decode(v);
+        } catch (_) {
+          return null;
+        }
+      }
+      // cas 2: array<int> (JSON)
+      if (v is List) {
+        final ints = v.whereType<int>().toList();
+        if (ints.isEmpty) return null;
+        return Uint8List.fromList(ints);
+      }
+      return null;
+    }
+
     return PlantListItemDto(
       id: json['id'] as String,
       userId: json['userId'] as String,
       name: json['name'] as String,
       type: (json['type'] ?? '') as String,
-      image: (json['image'] ?? json['image']) as String?,
+      imageBytes: _bytes(json['image']), // <- récupère les bytes
       humidity: _d(json['humidity']),
       temperature: _d(json['temperature']),
       buddyId: json['buddy_id'] as String?,

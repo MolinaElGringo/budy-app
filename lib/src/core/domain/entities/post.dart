@@ -4,12 +4,14 @@
 // Date:        27.08.2025
 // -----------------------------------------------------------------------------------------
 
+import 'dart:ui';
+
 class Post {
   final String id;
   final String userId;
   final String plantId;
   final String name;
-  final String? image;
+  final Image? image;
   final DateTime createdAt;
 
   const Post({
