@@ -1,3 +1,10 @@
+// @author:     Sebastian Diaz
+// Purpose:
+// Comments:
+// Date:        27.08.2025
+// -----------------------------------------------------------------------------------------
+
+
 // lib/features/auth/auth_route_module.dart
 
 import '../../app/navigation/route_module.dart';

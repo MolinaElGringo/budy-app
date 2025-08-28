@@ -12,7 +12,7 @@ typedef RouteBuilderMap = Map<String, WidgetBuilder>;
 /// Contract for route modules (e.g. auth, settings, etc.).
 /// Each module should expose a map of routes it handles.
 ///
-/// Shell-related pages (home, community, etc.) should NOT be included here.
+/// Shell-related pages (garden, community, etc.) should NOT be included here.
 abstract class RouteModule {
   RouteBuilderMap get routes;
 }

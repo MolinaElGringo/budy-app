@@ -1,3 +1,10 @@
+// @author:     Sebastian Diaz
+// Purpose:
+// Comments:
+// Date:        27.08.2025
+// -----------------------------------------------------------------------------------------
+
+
 /// Notification d’un commentaire (ou autre) adressée à un user.
 class Notification {
   final String id;

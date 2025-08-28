@@ -1,3 +1,10 @@
+// @author:     Sebastian Diaz
+// Purpose:
+// Comments:
+// Date:        27.08.2025
+// -----------------------------------------------------------------------------------------
+
+
 /// Post lié à une plante et à son auteur.
 class Post {
   final String id;

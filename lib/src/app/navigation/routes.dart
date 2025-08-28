@@ -8,7 +8,7 @@
 /// Split into shell (tabs) and standalone pages (login, signup, etc.).
 class AppRoutes {
   // --- Shell navigation tabs (managed by ShellScaffold) ---
-  static const String home = '/home';
+  static const String garden = '/garden';
   static const String community = '/community';
 
   // --- Feature pages (navigated via push/pop) ---

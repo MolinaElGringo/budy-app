@@ -16,7 +16,7 @@ import 'navigation/routes.dart';
 import 'navigation/route_module.dart';
 
 import '../features/auth/auth_route_module.dart';
-import '../features/home/home_route_module.dart';
+import '../features/garden/garden_route_module.dart';
 import '../features/community/community_route_module.dart';
 import '../features/messages/messages_route_module.dart';
 import '../features/incident/incidents_route_module.dart';
@@ -27,7 +27,7 @@ class MyApp extends ConsumerWidget {
       : _router = AppRouter(
     modules: <RouteModule>[
       AuthRoutes(),
-      HomeRoutes(),
+      GardenRoutes(),
       CommunityRoutes(),
       MessagesRoutes(),
       IncidentsRoutes(),
@@ -50,7 +50,7 @@ class MyApp extends ConsumerWidget {
       navigatorKey: NavigationService.navigatorKey,
 
       // Initial route should be the shell (manages tabs like Garden/Community)
-      initialRoute: AppRoutes.home,
+      initialRoute: AppRoutes.garden,
 
       // All non-shell routes (login, signup, incident…) handled here
       onGenerateRoute: _router.onGenerateRoute,

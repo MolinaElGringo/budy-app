@@ -1,3 +1,10 @@
+// @author:     Sebastian Diaz
+// Purpose:
+// Comments:
+// Date:        27.08.2025
+// -----------------------------------------------------------------------------------------
+
+
 /// Table d’association ReadingSession ↔ Metric avec une valeur lue.
 class Measurement {
   final String id;

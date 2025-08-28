@@ -1,3 +1,10 @@
+// @author:     Sebastian Diaz
+// Purpose:
+// Comments:
+// Date:        27.08.2025
+// -----------------------------------------------------------------------------------------
+
+
 /// Une plante appartient à un user, a une variété, et peut avoir un "buddy".
 class Plant {
   final String id;

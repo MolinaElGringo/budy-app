@@ -1,3 +1,10 @@
+// @author:     Sebastian Diaz
+// Purpose:
+// Comments:
+// Date:        27.08.2025
+// -----------------------------------------------------------------------------------------
+
+
 import 'package:flutter/material.dart';
 import '../../../app/app_services.dart';
 import '../../../app/navigation/routes.dart';
@@ -53,7 +60,7 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void _goHome() {
-    Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.home, (r) => false);
+    Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.garden, (r) => false);
   }
 
   @override
