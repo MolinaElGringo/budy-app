@@ -9,7 +9,7 @@ class Post {
   final String userId;
   final String plantId;
   final String name;
-  final String? imageUrl;
+  final String? image;
   final DateTime createdAt;
 
   const Post({
@@ -17,7 +17,7 @@ class Post {
     required this.userId,
     required this.plantId,
     required this.name,
-    this.imageUrl,
+    this.image,
     required this.createdAt,
   });
 }

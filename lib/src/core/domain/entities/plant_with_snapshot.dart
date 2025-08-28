@@ -5,7 +5,6 @@
 // -----------------------------------------------------------------------------------------
 
 import 'plant.dart';
-import 'plant_snapshot.dart';
 
 class PlantWithSnapshot {
   final Plant plant;

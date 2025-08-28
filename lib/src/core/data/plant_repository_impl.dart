@@ -22,7 +22,7 @@ class PlantRepositoryImpl implements PlantRepository {
     userId: d.userId,
     varietyId: d.type,
     name: d.name,
-    imageUrl: d.imageUrl,
+    image: d.image,
     buddyId: d.buddyId,
   );
 

@@ -36,7 +36,7 @@ class PlantTile extends StatelessWidget {
           children: [
             Expanded(
               child: PlantPhoto(
-                imageUrl: item.plant.imageUrl,
+                image: item.plant.image,
                 borderRadius: borderRadius,
               ),
             ),

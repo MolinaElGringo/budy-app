@@ -4,13 +4,15 @@
 // Date:        27.08.2025
 // -----------------------------------------------------------------------------------------
 
+// Your domain model (unchanged).
+
 class Plant {
   final String id;
-  final String userId;    // owner
-  final String varietyId; // e.g. "aloe-vera" (maps from API "type")
+  final String userId;     // owner
+  final String varietyId;  // from API "type" (string for now)
   final String name;
-  final String? imageUrl; // may be null => UI shows placeholder
-  final String? buddyId;  // optional link to another Plant
+  final String? imageUrl;
+  final String? buddyId;
 
   const Plant({
     required this.id,

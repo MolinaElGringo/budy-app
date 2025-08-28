@@ -13,8 +13,8 @@ class PlantListItemDto {
   final String id;
   final String userId;
   final String name;
-  final String type;          // -> varietyId
-  final String? imageUrl;     // "image_url" | "imageUrl"
+  final String type;          // map -> varietyId
+  final String? image;     // "image"
   final double? humidity;     // %
   final double? temperature;  // °C
   final String? buddyId;
@@ -24,13 +24,19 @@ class PlantListItemDto {
     required this.userId,
     required this.name,
     required this.type,
-    this.imageUrl,
+    this.image,
     this.humidity,
     this.temperature,
     this.buddyId,
   });
 
   factory PlantListItemDto.fromJson(Map<String, dynamic> json) {
+    double? _d(Object? v) {
+      if (v is num) return v.toDouble();
+      if (v is String) return double.tryParse(v);
+      return null;
+    }
+
     return PlantListItemDto(
       id: json['id'] as String,
       userId: json['userId'] as String,
