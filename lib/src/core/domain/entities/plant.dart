@@ -11,7 +11,7 @@ class Plant {
   final String userId;     // owner
   final String varietyId;  // from API "type" (string for now)
   final String name;
-  final String? imageUrl;
+  final String? image;
   final String? buddyId;
 
   const Plant({
@@ -19,7 +19,7 @@ class Plant {
     required this.userId,
     required this.varietyId,
     required this.name,
-    this.imageUrl,
+    this.image,
     this.buddyId,
   });
 }

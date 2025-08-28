@@ -11,7 +11,7 @@ class Post {
   final String userId;     // auteur
   final String plantId;    // la plante concernée (doit appartenir à userId)
   final String name;
-  final String? imageUrl;
+  final String? image;
   final DateTime createdAt;
 
   const Post({
@@ -19,7 +19,7 @@ class Post {
     required this.userId,
     required this.plantId,
     required this.name,
-    this.imageUrl,
+    this.image,
     required this.createdAt,
   });
 }

@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 class PlantPhoto extends StatelessWidget {
   const PlantPhoto({
     super.key,
-    required this.imageUrl,
+    required this.image,
     this.borderRadius = 16,
   });
 
-  final String? imageUrl;
+  final String? image;
   final double borderRadius;
 
   @override
@@ -22,10 +22,10 @@ class PlantPhoto extends StatelessWidget {
       borderRadius: BorderRadius.circular(borderRadius),
       child: AspectRatio(
         aspectRatio: 4 / 5,
-        child: (imageUrl == null || imageUrl!.isEmpty)
+        child: (image == null || image!.isEmpty)
             ? placeholder
             : Image.network(
-          imageUrl!,
+          image!,
           fit: BoxFit.cover,
           errorBuilder: (_, __, ___) => placeholder,
         ),
