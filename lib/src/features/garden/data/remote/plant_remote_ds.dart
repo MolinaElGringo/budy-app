@@ -7,7 +7,7 @@
 // -----------------------------------------------------------------------------------------
 
 import 'package:application/src/core/network/api_client.dart';
-import 'package:application/src/core/data/remote/dto/plant_dto.dart';
+import 'package:application/src/features/garden/data/remote/dto/plant_dto.dart';
 
 class PlantRemoteDataSource {
   PlantRemoteDataSource(this._api);

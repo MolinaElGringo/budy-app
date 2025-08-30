@@ -7,9 +7,9 @@
 import 'package:flutter/material.dart';
 import 'package:application/src/core/domain/entities/plant_with_snapshot.dart';
 import 'package:application/src/core/network/api_client.dart';
-import 'package:application/src/core/data/plant_repository_impl.dart';
-import 'package:application/src/core/data/remote/plant_remote_ds.dart';
-import 'package:application/src/core/domain/repository/plant_repository.dart';
+import 'package:application/src/features/garden/data/plant_repository_impl.dart';
+import 'package:application/src/features/garden/data/remote/plant_remote_ds.dart';
+import 'package:application/src/features/garden/domain/repository/plant_repository.dart';
 import 'package:application/src/features/garden/widgets/plant_tile.dart';
 
 class GardenPage extends StatefulWidget {

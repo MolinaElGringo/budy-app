@@ -1,12 +1,3 @@
-// NOTE: Match these field names to your Swagger responses.
-// @author:     Sebastian Diaz
-// Purpose:     represents Plant DTOs for API communication.
-// Comments:    -
-// Date:        28.08.2025
-// -----------------------------------------------------------------------------------------
-// Purpose: DTOs that match the Swagger responses
-// -----------------------------------------------------------------------------------------
-
 // @author:     Sebastian Diaz
 // Purpose:     represents Plant DTOs for API communication.
 // Comments:    -
@@ -70,7 +61,7 @@ class PlantListItemDto {
       userId: json['userId'] as String,
       name: json['name'] as String,
       type: (json['type'] ?? '') as String,
-      imageBytes: _bytes(json['image']), // <- récupère les bytes
+      imageBytes: _bytes(json['image']),
       humidity: _d(json['humidity']),
       temperature: _d(json['temperature']),
       buddyId: json['buddy_id'] as String?,

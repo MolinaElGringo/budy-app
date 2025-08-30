@@ -9,9 +9,9 @@
 import 'package:application/src/core/domain/entities/plant.dart';
 import 'package:application/src/core/domain/entities/plant_snapshot.dart';
 import 'package:application/src/core/domain/entities/plant_with_snapshot.dart';
-import 'package:application/src/core/domain/repository/plant_repository.dart';
-import 'package:application/src/core/data/remote/dto/plant_dto.dart';
-import 'package:application/src/core/data/remote/plant_remote_ds.dart';
+import 'package:application/src/features/garden/domain/repository/plant_repository.dart';
+import 'package:application/src/features/garden/data/remote/dto/plant_dto.dart';
+import 'package:application/src/features/garden/data/remote/plant_remote_ds.dart';
 
 class PlantRepositoryImpl implements PlantRepository {
   PlantRepositoryImpl(this._remote);
