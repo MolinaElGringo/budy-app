@@ -7,12 +7,14 @@ class PlantInfoCard extends StatelessWidget {
   const PlantInfoCard({
     super.key,
     required this.name,
+    required this.varietyName,
     required this.humidity,
     required this.temperature,
     this.borderRadius = 16,
   });
 
   final String name;
+  final String? varietyName;
   final double? humidity;
   final double? temperature;
   final double borderRadius;
@@ -26,7 +28,7 @@ class PlantInfoCard extends StatelessWidget {
     IconData statusIcon;
     Color statusColor;
 
-    // Mini logique de statut (à raffiner plus tard)
+    // TODO : small status logic example, to be replaced with new one
     if (humidity != null && humidity! > 80) {
       statusText = 'Overwatered?';
       statusIcon = Icons.warning_amber_rounded;
@@ -36,6 +38,12 @@ class PlantInfoCard extends StatelessWidget {
       statusIcon = Icons.check_circle;
       statusColor = Colors.green;
     }
+
+    // Display variety or fallback if null/empty
+    final String displayVariety =
+    (varietyName != null && varietyName!.isNotEmpty)
+        ? varietyName!
+        : 'Unknown variety';
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -69,10 +77,23 @@ class PlantInfoCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  name,
-                  style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                  overflow: TextOverflow.ellipsis,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      displayVariety,
+                      style: text.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        fontStyle: FontStyle.italic,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -99,7 +120,7 @@ class PlantInfoCard extends StatelessWidget {
             context,
             'Next watering',
             const Icon(Icons.calendar_today, size: 16),
-            trailingText: '—', // TODO: brancher ta donnée quand dispo
+            trailingText: '—', // TODO: calculate next watering date
           ),
         ],
       ),

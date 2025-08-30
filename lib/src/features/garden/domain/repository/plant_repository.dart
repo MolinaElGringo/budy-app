@@ -9,6 +9,6 @@
 import 'package:application/src/core/domain/entities/plant_with_snapshot.dart';
 
 abstract class PlantRepository {
-  Future<List<PlantWithSnapshot>> getPlantsForUser(String userId);
+  Future<List<PlantWithSnapshot>> getPlants();
   Future<PlantWithSnapshot> getPlantDetail(String plantId);
 }

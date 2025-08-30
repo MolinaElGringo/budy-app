@@ -1,15 +1,18 @@
 // @author:     Sebastian Diaz
 // Purpose:     Implements the GardenPage which displays a list of plants for a user.
-// Comments:    -
+// Comments:    Uses AppConfig for baseUrl; graceful fallback when API isn't ready.
 // Date:        28.08.2025
 // -----------------------------------------------------------------------------------------
 
 import 'package:flutter/material.dart';
-import 'package:application/src/core/domain/entities/plant_with_snapshot.dart';
+
+import 'package:application/src/app/app_config.dart';
 import 'package:application/src/core/network/api_client.dart';
-import 'package:application/src/features/garden/data/plant_repository_impl.dart';
-import 'package:application/src/features/garden/data/remote/plant_remote_ds.dart';
+
+import 'package:application/src/core/domain/entities/plant_with_snapshot.dart';
 import 'package:application/src/features/garden/domain/repository/plant_repository.dart';
+import 'package:application/src/features/garden/data/remote/plant_remote_ds.dart';
+import 'package:application/src/features/garden/data/plant_repository_impl.dart';
 import 'package:application/src/features/garden/widgets/plant_tile.dart';
 
 class GardenPage extends StatefulWidget {
@@ -26,9 +29,32 @@ class _GardenPageState extends State<GardenPage> {
   @override
   void initState() {
     super.initState();
-    final api = ApiClient(baseUrl: 'https://budy-dev.onrender.com');
+
+    // ApiClient configured with AppConfig (dart-define friendly)
+    final api = ApiClient(baseUrl: AppConfig.i.baseUrl);
+    // TODO: if later we want to use a mock token for auth in dev mode:
+    // if (!AppConfig.i.skipAuth && AppConfig.i.mockToken.isNotEmpty) {
+    //   api.setBearer(AppConfig.i.mockToken);
+    // }
+
     _repo = PlantRepositoryImpl(PlantRemoteDataSource(api));
-    _future = _repo.getPlantsForUser('user-123'); // TODO: replace with real user id
+    _future = _safeLoad(); // <- load with error handling
+  }
+
+  Future<List<PlantWithSnapshot>> _safeLoad() async {
+    try {
+      //TODO: note that we load all plants, not per user
+      // if the API isn't ready, this might throw; we catch and return empty list
+      return await _repo.getPlants();
+    } catch (_) {
+      return <PlantWithSnapshot>[];
+    }
+  }
+
+  Future<void> _retry() async {
+    setState(() {
+      _future = _safeLoad();
+    });
   }
 
   @override
@@ -47,7 +73,11 @@ class _GardenPageState extends State<GardenPage> {
                     style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700),
                   ),
                   const Spacer(),
-                  IconButton(onPressed: () {}, icon: const Icon(Icons.filter_list)),
+                  IconButton(
+                    onPressed: _retry,
+                    tooltip: 'Refresh',
+                    icon: const Icon(Icons.refresh),
+                  ),
                 ],
               ),
             ),
@@ -65,39 +95,37 @@ class _GardenPageState extends State<GardenPage> {
                   ),
                 );
               }
-              if (snap.hasError) {
+
+              final items = snap.data ?? const <PlantWithSnapshot>[];
+
+              // Fallback propre si vide (API pas prête / pas de données)
+              if (items.isEmpty) {
                 return SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text('Failed to load plants: ${snap.error}'),
+                  child: _EmptyState(
+                    title: 'No plants yet',
+                    message:
+                    'Your plants will appear here once the server is ready.',
+                    onRetry: _retry,
                   ),
                 );
               }
 
-              final items = snap.data ?? const <PlantWithSnapshot>[];
-
-              // IMPORTANT: pas de SliverToBoxAdapter dans le builder.
-              // On gère le séparateur en doublant le childCount.
               return SliverList(
                 delegate: SliverChildBuilderDelegate(
                       (context, index) {
-                    // indices impairs = séparateurs
-                    if (index.isOdd) {
-                      return const SizedBox(height: 16);
-                    }
+                    if (index.isOdd) return const SizedBox(height: 16);
                     final i = index ~/ 2;
                     final item = items[i];
-
                     return Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: PlantTile(
-                        key: ValueKey(item.plant.id), // clé stable => évite les erreurs d’ordre
+                        key: ValueKey(item.plant.id),
                         item: item,
                         tileHeight: 220,
                       ),
                     );
                   },
-                  childCount: items.isEmpty ? 0 : (items.length * 2 - 1),
+                  childCount: items.length * 2 - 1,
                   addAutomaticKeepAlives: false,
                   addRepaintBoundaries: false,
                   addSemanticIndexes: false,
@@ -107,6 +135,42 @@ class _GardenPageState extends State<GardenPage> {
           ),
 
           const SliverToBoxAdapter(child: SizedBox(height: 16)),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({
+    required this.title,
+    required this.message,
+    this.onRetry,
+  });
+
+  final String title;
+  final String message;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+      child: Column(
+        children: [
+          const Icon(Icons.spa, size: 48),
+          const SizedBox(height: 12),
+          Text(title, style: t.titleLarge, textAlign: TextAlign.center),
+          const SizedBox(height: 6),
+          Text(message, style: t.bodyMedium, textAlign: TextAlign.center),
+          const SizedBox(height: 16),
+          if (onRetry != null)
+            OutlinedButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Retry'),
+            ),
         ],
       ),
     );

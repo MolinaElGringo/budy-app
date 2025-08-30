@@ -19,10 +19,10 @@ class PlantRepositoryImpl implements PlantRepository {
 
   Plant _toDomain(PlantListItemDto d) => Plant(
     id: d.id,
-    userId: d.userId,
-    varietyId: d.type,
     name: d.name,
-    imageBytes: d.imageBytes, // <- bytes
+    varietyId: d.varietyId,
+    varietyName: d.varietyName,
+    imageBytes: d.imageBytes,
     buddyId: d.buddyId,
   );
 
@@ -34,8 +34,8 @@ class PlantRepositoryImpl implements PlantRepository {
   );
 
   @override
-  Future<List<PlantWithSnapshot>> getPlantsForUser(String userId) async {
-    final dtos = await _remote.fetchPlantsForUser(userId);
+  Future<List<PlantWithSnapshot>> getPlants() async {
+    final dtos = await _remote.fetchPlants();
     return dtos.map(_bundle).toList();
   }
 

@@ -11,19 +11,19 @@ import 'dart:typed_data';
 
 class PlantListItemDto {
   final String id;
-  final String userId;
   final String name;
-  final String type;             // map -> varietyId
-  final Uint8List? imageBytes;   // <- bytes
-  final double? humidity;        // %
-  final double? temperature;     // °C
+  final String? varietyId;
+  final String? varietyName;
+  final Uint8List? imageBytes;
+  final double? humidity;
+  final double? temperature;
   final String? buddyId;
 
   PlantListItemDto({
     required this.id,
-    required this.userId,
     required this.name,
-    required this.type,
+    this.varietyId,
+    this.varietyName,
     this.imageBytes,
     this.humidity,
     this.temperature,
@@ -31,68 +31,63 @@ class PlantListItemDto {
   });
 
   factory PlantListItemDto.fromJson(Map<String, dynamic> json) {
-    double? _d(Object? v) {
-      if (v is num) return v.toDouble();
-      if (v is String) return double.tryParse(v);
-      return null;
-    }
-
     Uint8List? _bytes(Object? v) {
-      if (v == null) return null;
-      // cas 1: base64 string
       if (v is String) {
         try {
           return base64Decode(v);
-        } catch (_) {
-          return null;
-        }
+        } catch (_) {}
       }
-      // cas 2: array<int> (JSON)
-      if (v is List) {
-        final ints = v.whereType<int>().toList();
-        if (ints.isEmpty) return null;
-        return Uint8List.fromList(ints);
+      return null;
+    }
+
+    double? _extractValue(String type) {
+      final values = (json['current']?['values'] as List?) ?? [];
+      for (final v in values) {
+        final metric = v['metric'] as Map?;
+        if (metric?['metric_type'] == type) {
+          return (v['value'] as num?)?.toDouble();
+        }
       }
       return null;
     }
 
     return PlantListItemDto(
       id: json['id'] as String,
-      userId: json['userId'] as String,
       name: json['name'] as String,
-      type: (json['type'] ?? '') as String,
+      varietyId: json['variety']?['id'] as String?,
+      varietyName: json['variety']?['name'] as String?,
       imageBytes: _bytes(json['image']),
-      humidity: _d(json['humidity']),
-      temperature: _d(json['temperature']),
+      humidity: _extractValue('humidity'),
+      temperature: _extractValue('temperature'),
       buddyId: json['buddy_id'] as String?,
     );
   }
 }
 
-/// Detail DTO (for /plant/{plantId}); keeps history as raw arrays.
+/// Detail DTO (for /plant/{id}); keeps statistics & alarms.
 class PlantDetailDto {
   final PlantListItemDto head;
-  final List<Map<String, dynamic>> humiditySeries;
-  final List<Map<String, dynamic>> temperatureSeries;
+  final List<Map<String, dynamic>> statistics;
+  final List<Map<String, dynamic>> activeAlarms;
 
   PlantDetailDto({
     required this.head,
-    required this.humiditySeries,
-    required this.temperatureSeries,
+    required this.statistics,
+    required this.activeAlarms,
   });
 
   factory PlantDetailDto.fromJson(Map<String, dynamic> json) {
     final head = PlantListItemDto.fromJson(json);
-    final hum = (json['humidity'] as List<dynamic>? ?? const [])
+    final stats = (json['statistics'] as List<dynamic>? ?? const [])
         .map((e) => Map<String, dynamic>.from(e as Map))
         .toList();
-    final tmp = (json['temperature'] as List<dynamic>? ?? const [])
+    final alarms = (json['active_alarms'] as List<dynamic>? ?? const [])
         .map((e) => Map<String, dynamic>.from(e as Map))
         .toList();
     return PlantDetailDto(
       head: head,
-      humiditySeries: hum,
-      temperatureSeries: tmp,
+      statistics: stats,
+      activeAlarms: alarms,
     );
   }
 }

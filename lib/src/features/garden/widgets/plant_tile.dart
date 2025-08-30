@@ -36,7 +36,7 @@ class PlantTile extends StatelessWidget {
           children: [
             Expanded(
               child: PlantPhoto(
-                imageBytes: item.plant.imageBytes, // <- bytes
+                imageBytes: item.plant.imageBytes,
                 borderRadius: borderRadius,
               ),
             ),
@@ -44,6 +44,7 @@ class PlantTile extends StatelessWidget {
             Expanded(
               child: PlantInfoCard(
                 name: item.plant.name,
+                varietyName: item.plant.varietyName,
                 humidity: item.snapshot?.humidity,
                 temperature: item.snapshot?.temperature,
                 borderRadius: borderRadius,

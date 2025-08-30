@@ -8,34 +8,34 @@ import 'dart:typed_data';
 
 class Plant {
   final String id;
-  final String userId;     // owner
-  final String varietyId;  // from API "type" (string for now)
   final String name;
-  final Uint8List? imageBytes; // <- bytes instead of URL/Image
+  final String? varietyId;
+  final String? varietyName;
+  final Uint8List? imageBytes;
   final String? buddyId;
 
   const Plant({
     required this.id,
-    required this.userId,
-    required this.varietyId,
     required this.name,
+    this.varietyId,
+    this.varietyName,
     this.imageBytes,
     this.buddyId,
   });
 
   Plant copyWith({
     String? id,
-    String? userId,
-    String? varietyId,
     String? name,
+    String? varietyId,
+    String? varietyName,
     Uint8List? imageBytes,
     String? buddyId,
   }) {
     return Plant(
       id: id ?? this.id,
-      userId: userId ?? this.userId,
-      varietyId: varietyId ?? this.varietyId,
       name: name ?? this.name,
+      varietyId: varietyId ?? this.varietyId,
+      varietyName: varietyName ?? this.varietyName,
       imageBytes: imageBytes ?? this.imageBytes,
       buddyId: buddyId ?? this.buddyId,
     );
@@ -43,7 +43,7 @@ class Plant {
 
   @override
   String toString() =>
-      'Plant(id: $id, userId: $userId, varietyId: $varietyId, name: $name, imageBytes: ${imageBytes?.lengthInBytes}, buddyId: $buddyId)';
+      'Plant(id: $id, name: $name, varietyId: $varietyId, varietyName: $varietyName, imageBytes: ${imageBytes?.lengthInBytes}, buddyId: $buddyId)';
 
   @override
   bool operator ==(Object other) =>
@@ -51,23 +51,23 @@ class Plant {
           other is Plant &&
               runtimeType == other.runtimeType &&
               id == other.id &&
-              userId == other.userId &&
-              varietyId == other.varietyId &&
               name == other.name &&
+              varietyId == other.varietyId &&
+              varietyName == other.varietyName &&
               _bytesEq(imageBytes, other.imageBytes) &&
               buddyId == other.buddyId;
 
   @override
   int get hashCode =>
       id.hashCode ^
-      userId.hashCode ^
-      varietyId.hashCode ^
       name.hashCode ^
+      (varietyId?.hashCode ?? 0) ^
+      (varietyName?.hashCode ?? 0) ^
       (imageBytes == null ? 0 : imageBytes!.length) ^
       buddyId.hashCode;
 }
 
-// petite aide pour comparer les bytes sans casser l'égalité
+// helper to compare the byte arrays
 bool _bytesEq(Uint8List? a, Uint8List? b) {
   if (identical(a, b)) return true;
   if (a == null || b == null) return false;
