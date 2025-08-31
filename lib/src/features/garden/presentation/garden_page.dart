@@ -1,13 +1,14 @@
 // @author:     Sebastian Diaz
 // Purpose:     Implements the GardenPage which displays a list of plants for a user.
-// Comments:    Uses AppConfig for baseUrl; graceful fallback when API isn't ready.
-// Date:        28.08.2025
+// Comments:    Uses AppConfig for baseUrl; injects Bearer token before calling API.
+// Date:        31.08.2025
 // -----------------------------------------------------------------------------------------
 
 import 'package:flutter/material.dart';
 
 import 'package:application/src/app/app_config.dart';
 import 'package:application/src/core/network/api_client.dart';
+import 'package:application/src/core/auth/token_store.dart';
 
 import 'package:application/src/core/domain/entities/plant_with_snapshot.dart';
 import 'package:application/src/features/garden/domain/repository/plant_repository.dart';
@@ -23,6 +24,7 @@ class GardenPage extends StatefulWidget {
 }
 
 class _GardenPageState extends State<GardenPage> {
+  late final ApiClient _api;
   late final PlantRepository _repo;
   late Future<List<PlantWithSnapshot>> _future;
 
@@ -31,20 +33,33 @@ class _GardenPageState extends State<GardenPage> {
     super.initState();
 
     // ApiClient configured with AppConfig (dart-define friendly)
-    final api = ApiClient(baseUrl: AppConfig.i.baseUrl);
-    // TODO: if later we want to use a mock token for auth in dev mode:
-    // if (!AppConfig.i.skipAuth && AppConfig.i.mockToken.isNotEmpty) {
-    //   api.setBearer(AppConfig.i.mockToken);
-    // }
+    _api = ApiClient(baseUrl: AppConfig.i.baseUrl);
 
-    _repo = PlantRepositoryImpl(PlantRemoteDataSource(api));
-    _future = _safeLoad(); // <- load with error handling
+    // Data source + repository using the SAME client (so headers apply)
+    _repo = PlantRepositoryImpl(PlantRemoteDataSource(_api));
+
+    // First load
+    _future = _safeLoad();
   }
 
+  /// Load plants safely:
+  /// - inject Bearer token (from prefs or mockToken) unless SKIP_AUTH
+  /// - handle errors by returning an empty list
   Future<List<PlantWithSnapshot>> _safeLoad() async {
     try {
-      //TODO: note that we load all plants, not per user
-      // if the API isn't ready, this might throw; we catch and return empty list
+      // Inject the bearer token if needed
+      if (!AppConfig.i.skipAuth) {
+        final store = TokenStorePrefs();
+        final saved = await store.read();
+        final token = (saved != null && saved.isNotEmpty)
+            ? saved
+            : AppConfig.i.mockToken; // optional local dev token
+        if (token.isNotEmpty) {
+          _api.setBearer(token);
+        }
+      }
+
+      // Fetch user plants (requires bearer on /plants)
       return await _repo.getPlants();
     } catch (_) {
       return <PlantWithSnapshot>[];
@@ -98,7 +113,6 @@ class _GardenPageState extends State<GardenPage> {
 
               final items = snap.data ?? const <PlantWithSnapshot>[];
 
-              // Fallback propre si vide (API pas prête / pas de données)
               if (items.isEmpty) {
                 return SliverToBoxAdapter(
                   child: _EmptyState(
@@ -118,28 +132,21 @@ class _GardenPageState extends State<GardenPage> {
                     final item = items[i];
                     return Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: PlantTile(
-                        key: ValueKey(item.plant.id),
-                        item: item,
-                        tileHeight: 220,
-                      ),
+                      child: PlantTile(item: item),
                     );
                   },
                   childCount: items.length * 2 - 1,
-                  addAutomaticKeepAlives: false,
-                  addRepaintBoundaries: false,
-                  addSemanticIndexes: false,
                 ),
               );
             },
           ),
-
-          const SliverToBoxAdapter(child: SizedBox(height: 16)),
         ],
       ),
     );
   }
 }
+
+// --- Small empty state widget -----------------------------------
 
 class _EmptyState extends StatelessWidget {
   const _EmptyState({
@@ -156,7 +163,7 @@ class _EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+      padding: const EdgeInsets.all(24),
       child: Column(
         children: [
           const Icon(Icons.spa, size: 48),

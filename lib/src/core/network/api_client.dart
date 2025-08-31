@@ -3,8 +3,6 @@
 // Comments:
 // Date:        28.08.2025
 // -----------------------------------------------------------------------------------------
-// Tiny HTTP wrapper.
-// Base URL for Render: https://budy-dev.onrender.com
 
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
