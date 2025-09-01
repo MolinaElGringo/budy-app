@@ -1,6 +1,6 @@
 // @author:     Sebastian Diaz
-// Purpose:
-// Comments:
+// Purpose:     Defines the light and dark themes for the app.
+// Comments:    -
 // Date:        27.08.2025
 // -----------------------------------------------------------------------------------------
 

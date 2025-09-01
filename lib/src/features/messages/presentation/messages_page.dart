@@ -1,9 +1,8 @@
 // @author:     Sebastian Diaz
-// Purpose:
-// Comments:
+// Purpose:     Represents the Messages page in the application.
+// Comments:    -
 // Date:        27.08.2025
 // -----------------------------------------------------------------------------------------
-
 
 import 'package:flutter/material.dart';
 

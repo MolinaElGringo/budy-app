@@ -1,20 +1,18 @@
 // @author:     Sebastian Diaz
-// Purpose:
-// Comments:
+// Purpose:     represents an alarm with its properties.
+// Comments:    -
 // Date:        27.08.2025
 // -----------------------------------------------------------------------------------------
-
 
 import '../enums/alarm_type.dart';
 import '../enums/severity.dart';
 
-/// Règle d’alarme appliquée à un Metric (liée aux plantes via PlantAlarm).
 class Alarm {
   final String id;
   final String name;
   final String metricId;
-  final AlarmType type;   // > ou <
-  final double value;     // seuil
+  final AlarmType type;
+  final double value;     // threshold value for the alarm
   final bool active;
   final Severity severity;
 

@@ -4,6 +4,8 @@
 // Date:        28.08.2025
 // -----------------------------------------------------------------------------------------
 
+import 'package:application/src/features/incident/presentation/incidents_page.dart';
+import 'package:application/src/features/settings/presentation/settings_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,7 +16,7 @@ import '../../widgets/bottom_nav.dart';
 import '../../../app/navigation/routes.dart'; // AppRoutes
 import '../../../features/garden/presentation/garden_page.dart';
 
-class ShellScaffold extends ConsumerWidget {
+class ShellScaffold extends ConsumerStatefulWidget {
   const ShellScaffold({
     super.key,
     this.title,
@@ -27,10 +29,17 @@ class ShellScaffold extends ConsumerWidget {
   final Widget? child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ShellScaffold> createState() => _ShellScaffoldState();
+}
+
+class _ShellScaffoldState extends ConsumerState<ShellScaffold> {
+  final GlobalKey<NavigatorState> _contentNavKey = GlobalKey<NavigatorState>();
+
+  @override
+  Widget build(BuildContext context) {
     final currentTab = ref.watch(selectedTabProvider);
 
-    final Widget bodyContent = useTabs
+    final Widget tabBody = widget.useTabs
         ? IndexedStack(
       index: currentTab.index, // 0=garden, 1=community
       children: const [
@@ -38,17 +47,17 @@ class ShellScaffold extends ConsumerWidget {
         _CommunityPlaceholder(),
       ],
     )
-        : (child ?? const SizedBox.shrink());
+        : (widget.child ?? const SizedBox.shrink());
 
     return PopScope(
       canPop: false,
       onPopInvoked: (didPop) async {
         if (didPop) return;
 
-        // 1) Pop an overlay page first (incident/settings/etc.)
-        final rootNav = Navigator.of(context, rootNavigator: true);
-        if (rootNav.canPop()) {
-          rootNav.pop();
+        // 1) Pop overlay inside content navigator if any
+        final nav = _contentNavKey.currentState;
+        if (nav != null && nav.canPop()) {
+          nav.pop();
           return;
         }
 
@@ -68,22 +77,54 @@ class ShellScaffold extends ConsumerWidget {
           child: Column(
             children: [
               TopBar(
-                appName: title ?? "Budy",
+                appName: widget.title ?? "Budy",
                 onAvatarTap: () {},
                 onNotificationsTap: () {
-                  // Push overlay WITHOUT touching the tab
-                  Navigator.of(context, rootNavigator: true)
-                      .pushNamed(AppRoutes.alerts);
+                  _contentNavKey.currentState
+                      ?.pushNamed(AppRoutes.alerts);
                 },
                 onSettingsTap: () {
-                  // Push overlay WITHOUT touching the tab
-                  Navigator.of(context, rootNavigator: true)
-                      .pushNamed(AppRoutes.settings);
+                  _contentNavKey.currentState
+                      ?.pushNamed(AppRoutes.settings);
                 },
               ),
               const Divider(height: 1),
-              Expanded(child: bodyContent),
-              const BottomNav(),
+              Expanded(
+                child: Navigator(
+                  key: _contentNavKey,
+                  onGenerateRoute: (settings) {
+                    switch (settings.name) {
+                      case '/':
+                      case null:
+                        return MaterialPageRoute(
+                          builder: (_) => tabBody,
+                          settings: const RouteSettings(name: '/'),
+                        );
+                      case AppRoutes.alerts:
+                        return MaterialPageRoute(
+                          builder: (_) => const IncidentsPage(),
+                          settings: settings,
+                        );
+                      case AppRoutes.settings:
+                        return MaterialPageRoute(
+                          builder: (_) => const SettingsPage(),
+                          settings: settings,
+                        );
+                      default:
+                      // Fallback to tab body
+                        return MaterialPageRoute(
+                          builder: (_) => tabBody,
+                          settings: const RouteSettings(name: '/'),
+                        );
+                    }
+                  },
+                ),
+              ),
+              BottomNav(
+                // delegate back/exit awareness to content nav
+                canPopInside: () => _contentNavKey.currentState?.canPop() ?? false,
+                popInside: () async => _contentNavKey.currentState?.maybePop(),
+              ),
             ],
           ),
         ),

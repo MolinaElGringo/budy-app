@@ -1,15 +1,13 @@
 // @author:     Sebastian Diaz
-// Purpose:
-// Comments:
+// Purpose:     represents a notification for a user about a comment.
+// Comments:    -
 // Date:        27.08.2025
 // -----------------------------------------------------------------------------------------
 
-
-/// Notification d’un commentaire (ou autre) adressée à un user.
 class Notification {
   final String id;
-  final String userId;       // destinataire
-  final String commentId;    // source de la notif
+  final String userId;
+  final String commentId;
   final bool seen;
 
   const Notification({

@@ -3,12 +3,14 @@
 // Comments:    Compact, overflow-safe, and SliverList-friendly.
 // Date:        28.08.2025
 // -----------------------------------------------------------------------------------------
-import 'package:flutter/material.dart';
-import 'plant_photo.dart';
-import 'plant_info_card.dart';
-import '../../../core/domain/entities/plant.dart';
+// Purpose: Reusable plant tile: photo left + info card right (finite height)
+// -----------------------------------------------------------------------------------------
 
-/// Two-column tile with finite height (sliver-safe).
+import 'package:flutter/material.dart';
+import 'package:application/src/features/garden/widgets/plant_photo.dart';
+import 'package:application/src/features/garden/widgets/plant_info_card.dart';
+import '../../../core/domain/entities/plant_with_snapshot.dart';
+
 class PlantTile extends StatelessWidget {
   const PlantTile({
     super.key,
@@ -34,7 +36,7 @@ class PlantTile extends StatelessWidget {
           children: [
             Expanded(
               child: PlantPhoto(
-                image: item.plant.image,
+                imageBytes: item.plant.imageBytes,
                 borderRadius: borderRadius,
               ),
             ),
@@ -42,6 +44,7 @@ class PlantTile extends StatelessWidget {
             Expanded(
               child: PlantInfoCard(
                 name: item.plant.name,
+                varietyName: item.plant.varietyName,
                 humidity: item.snapshot?.humidity,
                 temperature: item.snapshot?.temperature,
                 borderRadius: borderRadius,

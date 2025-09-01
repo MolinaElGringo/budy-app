@@ -1,17 +1,15 @@
 // @author:     Sebastian Diaz
-// Purpose:
-// Comments:
+// Purpose:     represents a comment made by a user on a post, with optional threading support.
+// Comments:    -
 // Date:        27.08.2025
 // -----------------------------------------------------------------------------------------
 
-
-/// Commentaire d’un post. Peut être une réponse (parentCommentId nullable).
 class Comment {
   final String id;
   final String postId;
-  final String userId;             // auteur
+  final String userId;
   final String text;
-  final String? parentCommentId;   // 0..1
+  final String? parentCommentId;
   final DateTime createdAt;
 
   const Comment({

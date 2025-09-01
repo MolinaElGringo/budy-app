@@ -1,26 +1,27 @@
 // @author:     Sebastian Diaz
-// Purpose:
-// Comments:
-// Date:        27.08.2025
+// Purpose:     Signup screen using Riverpod for config and authentication.
+// Comments:    Replaces AppServices with appConfigProvider and authRepositoryProvider.
+// Date:        28.08.2025
 // -----------------------------------------------------------------------------------------
 
-
 import 'package:flutter/material.dart';
-import '../../../app/app_services.dart';
-import '../../../app/navigation/routes.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class SignUpPage extends StatefulWidget {
+import 'package:application/src/app/navigation/routes.dart';
+import 'package:application/src/app/app_providers.dart';
+
+class SignUpPage extends ConsumerStatefulWidget {
   const SignUpPage({super.key});
+
   @override
-  State<SignUpPage> createState() => _SignUpPageState();
+  ConsumerState<SignUpPage> createState() => _SignUpPageState();
 }
 
-class _SignUpPageState extends State<SignUpPage> {
+class _SignUpPageState extends ConsumerState<SignUpPage> {
   final _formKey = GlobalKey<FormState>();
+  final _usernameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _pwdCtrl = TextEditingController();
-  final _usernameCtrl = TextEditingController();
-
   bool _loading = false;
   String? _error;
 
@@ -30,7 +31,7 @@ class _SignUpPageState extends State<SignUpPage> {
   Future<void> _onSignUp() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final cfg = AppServices.of(context).config;
+    final cfg = ref.read(appConfigProvider);
     if (cfg.skipAuth) {
       _goHome();
       return;
@@ -41,7 +42,7 @@ class _SignUpPageState extends State<SignUpPage> {
       _error = null;
     });
 
-    final auth = AppServices.of(context).auth;
+    final auth = ref.read(authRepositoryProvider);
 
     try {
       await auth.signUp(
