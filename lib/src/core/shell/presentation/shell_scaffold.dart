@@ -1,11 +1,9 @@
 // @author:     Sebastian Diaz
 // Purpose:     App shell with persistent TopBar/BottomNav and tabbed center.
-// Comments:    Uses IndexedStack for tabs; pushes overlays on root navigator.
-// Date:        28.08.2025
+// Comments:    Navigator keeps overlays; tab body is a Consumer and reacts to tab changes.
+// Date:        01.09.2025
 // -----------------------------------------------------------------------------------------
 
-import 'package:application/src/features/incident/presentation/incidents_page.dart';
-import 'package:application/src/features/settings/presentation/settings_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +13,9 @@ import '../../widgets/top_bar.dart';
 import '../../widgets/bottom_nav.dart';
 import '../../../app/navigation/routes.dart'; // AppRoutes
 import '../../../features/garden/presentation/garden_page.dart';
+import '../../../features/community/presentation/community_page.dart';
+import '../../../features/incident/presentation/incidents_page.dart';
+import '../../../features/settings/presentation/settings_page.dart';
 
 class ShellScaffold extends ConsumerStatefulWidget {
   const ShellScaffold({
@@ -37,18 +38,6 @@ class _ShellScaffoldState extends ConsumerState<ShellScaffold> {
 
   @override
   Widget build(BuildContext context) {
-    final currentTab = ref.watch(selectedTabProvider);
-
-    final Widget tabBody = widget.useTabs
-        ? IndexedStack(
-      index: currentTab.index, // 0=garden, 1=community
-      children: const [
-        GardenPage(),
-        _CommunityPlaceholder(),
-      ],
-    )
-        : (widget.child ?? const SizedBox.shrink());
-
     return PopScope(
       canPop: false,
       onPopInvoked: (didPop) async {
@@ -80,12 +69,10 @@ class _ShellScaffoldState extends ConsumerState<ShellScaffold> {
                 appName: widget.title ?? "Budy",
                 onAvatarTap: () {},
                 onNotificationsTap: () {
-                  _contentNavKey.currentState
-                      ?.pushNamed(AppRoutes.alerts);
+                  _contentNavKey.currentState?.pushNamed(AppRoutes.alerts);
                 },
                 onSettingsTap: () {
-                  _contentNavKey.currentState
-                      ?.pushNamed(AppRoutes.settings);
+                  _contentNavKey.currentState?.pushNamed(AppRoutes.settings);
                 },
               ),
               const Divider(height: 1),
@@ -94,11 +81,15 @@ class _ShellScaffoldState extends ConsumerState<ShellScaffold> {
                   key: _contentNavKey,
                   onGenerateRoute: (settings) {
                     switch (settings.name) {
+                    // Root route of the content area
                       case '/':
                       case null:
                         return MaterialPageRoute(
-                          builder: (_) => tabBody,
                           settings: const RouteSettings(name: '/'),
+                          builder: (_) => _TabBody(
+                            useTabs: widget.useTabs,
+                            child: widget.child,
+                          ),
                         );
                       case AppRoutes.alerts:
                         return MaterialPageRoute(
@@ -113,8 +104,11 @@ class _ShellScaffoldState extends ConsumerState<ShellScaffold> {
                       default:
                       // Fallback to tab body
                         return MaterialPageRoute(
-                          builder: (_) => tabBody,
                           settings: const RouteSettings(name: '/'),
+                          builder: (_) => _TabBody(
+                            useTabs: widget.useTabs,
+                            child: widget.child,
+                          ),
                         );
                     }
                   },
@@ -133,11 +127,27 @@ class _ShellScaffoldState extends ConsumerState<ShellScaffold> {
   }
 }
 
-class _CommunityPlaceholder extends StatelessWidget {
-  const _CommunityPlaceholder();
+/// Reactive tab body that rebuilds when selectedTabProvider changes.
+/// Placed inside the route builder so the content updates without recreating the route.
+class _TabBody extends ConsumerWidget {
+  const _TabBody({required this.useTabs, required this.child});
+
+  final bool useTabs;
+  final Widget? child;
 
   @override
-  Widget build(BuildContext context) {
-    return const Center(child: Text('Community — TODO'));
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!useTabs) {
+      return child ?? const SizedBox.shrink();
+    }
+
+    final currentTab = ref.watch(selectedTabProvider);
+    return IndexedStack(
+      index: currentTab.index, // 0=garden, 1=community
+      children: const [
+        GardenPage(),
+        CommunityPage(), // real community screen (feed to come)
+      ],
+    );
   }
 }
