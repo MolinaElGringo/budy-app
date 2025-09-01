@@ -1,10 +1,20 @@
+// @author:     Sebastian Diaz
+// Purpose:     Implements the GardenPage which displays a list of plants for a user.
+// Comments:    Uses AppConfig for baseUrl; injects Bearer token before calling API.
+// Date:        31.08.2025
+// -----------------------------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
-import '../../../core/network/api_client.dart';
-import '../../../core/data/plant_repository_impl.dart';
-import '../../../core/data/remote/plant_remote_ds.dart';
-import '../../../core/domain/entities/plant.dart';
-import '../../../core/domain/repository/plant_repository.dart';
-import '../widgets/plant_tile.dart';
+
+import 'package:application/src/app/app_config.dart';
+import 'package:application/src/core/network/api_client.dart';
+import 'package:application/src/core/auth/token_store.dart';
+
+import 'package:application/src/core/domain/entities/plant_with_snapshot.dart';
+import 'package:application/src/features/garden/domain/repository/plant_repository.dart';
+import 'package:application/src/features/garden/data/remote/plant_remote_ds.dart';
+import 'package:application/src/features/garden/data/plant_repository_impl.dart';
+import 'package:application/src/features/garden/widgets/plant_tile.dart';
 
 class GardenPage extends StatefulWidget {
   const GardenPage({super.key});
@@ -14,15 +24,52 @@ class GardenPage extends StatefulWidget {
 }
 
 class _GardenPageState extends State<GardenPage> {
+  late final ApiClient _api;
   late final PlantRepository _repo;
   late Future<List<PlantWithSnapshot>> _future;
 
   @override
   void initState() {
     super.initState();
-    final api = ApiClient(baseUrl: 'https://budy-dev.onrender.com');
-    _repo = PlantRepositoryImpl(PlantRemoteDataSource(api));
-    _future = _repo.getPlantsForUser('user-123'); // TODO: replace with real user id
+
+    // ApiClient configured with AppConfig (dart-define friendly)
+    _api = ApiClient(baseUrl: AppConfig.i.baseUrl);
+
+    // Data source + repository using the SAME client (so headers apply)
+    _repo = PlantRepositoryImpl(PlantRemoteDataSource(_api));
+
+    // First load
+    _future = _safeLoad();
+  }
+
+  /// Load plants safely:
+  /// - inject Bearer token (from prefs or mockToken) unless SKIP_AUTH
+  /// - handle errors by returning an empty list
+  Future<List<PlantWithSnapshot>> _safeLoad() async {
+    try {
+      // Inject the bearer token if needed
+      if (!AppConfig.i.skipAuth) {
+        final store = TokenStorePrefs();
+        final saved = await store.read();
+        final token = (saved != null && saved.isNotEmpty)
+            ? saved
+            : AppConfig.i.mockToken; // optional local dev token
+        if (token.isNotEmpty) {
+          _api.setBearer(token);
+        }
+      }
+
+      // Fetch user plants (requires bearer on /plants)
+      return await _repo.getPlants();
+    } catch (_) {
+      return <PlantWithSnapshot>[];
+    }
+  }
+
+  Future<void> _retry() async {
+    setState(() {
+      _future = _safeLoad();
+    });
   }
 
   @override
@@ -41,7 +88,11 @@ class _GardenPageState extends State<GardenPage> {
                     style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700),
                   ),
                   const Spacer(),
-                  IconButton(onPressed: () {}, icon: const Icon(Icons.filter_list)),
+                  IconButton(
+                    onPressed: _retry,
+                    tooltip: 'Refresh',
+                    icon: const Icon(Icons.refresh),
+                  ),
                 ],
               ),
             ),
@@ -59,48 +110,74 @@ class _GardenPageState extends State<GardenPage> {
                   ),
                 );
               }
-              if (snap.hasError) {
+
+              final items = snap.data ?? const <PlantWithSnapshot>[];
+
+              if (items.isEmpty) {
                 return SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text('Failed to load plants: ${snap.error}'),
+                  child: _EmptyState(
+                    title: 'No plants yet',
+                    message:
+                    'Your plants will appear here once the server is ready.',
+                    onRetry: _retry,
                   ),
                 );
               }
 
-              final items = snap.data ?? const <PlantWithSnapshot>[];
-
-              // IMPORTANT: pas de SliverToBoxAdapter dans le builder.
-              // On gère le séparateur en doublant le childCount.
               return SliverList(
                 delegate: SliverChildBuilderDelegate(
                       (context, index) {
-                    // indices impairs = séparateurs
-                    if (index.isOdd) {
-                      return const SizedBox(height: 16);
-                    }
+                    if (index.isOdd) return const SizedBox(height: 16);
                     final i = index ~/ 2;
                     final item = items[i];
-
                     return Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: PlantTile(
-                        key: ValueKey(item.plant.id), // clé stable => évite les erreurs d’ordre
-                        item: item,
-                        tileHeight: 220,
-                      ),
+                      child: PlantTile(item: item),
                     );
                   },
-                  childCount: items.isEmpty ? 0 : (items.length * 2 - 1),
-                  addAutomaticKeepAlives: false,
-                  addRepaintBoundaries: false,
-                  addSemanticIndexes: false,
+                  childCount: items.length * 2 - 1,
                 ),
               );
             },
           ),
+        ],
+      ),
+    );
+  }
+}
 
-          const SliverToBoxAdapter(child: SizedBox(height: 16)),
+// --- Small empty state widget -----------------------------------
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({
+    required this.title,
+    required this.message,
+    this.onRetry,
+  });
+
+  final String title;
+  final String message;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        children: [
+          const Icon(Icons.spa, size: 48),
+          const SizedBox(height: 12),
+          Text(title, style: t.titleLarge, textAlign: TextAlign.center),
+          const SizedBox(height: 6),
+          Text(message, style: t.bodyMedium, textAlign: TextAlign.center),
+          const SizedBox(height: 16),
+          if (onRetry != null)
+            OutlinedButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Retry'),
+            ),
         ],
       ),
     );

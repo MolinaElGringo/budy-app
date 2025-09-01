@@ -11,15 +11,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../shell/shell_nav_provider.dart';
 
 class BottomNav extends ConsumerWidget {
-  const BottomNav({super.key});
+  const BottomNav({
+    super.key,
+    this.canPopInside,
+    this.popInside,
+  });
+
+  /// Provided by ShellScaffold to check/popup overlays inside content navigator.
+  final bool Function()? canPopInside;
+  final Future<bool?> Function()? popInside;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tab = ref.watch(selectedTabProvider);
     final isGarden = tab == ShellTab.garden;
-    final rootCanPop = Navigator.of(context, rootNavigator: true).canPop();
 
-    final showBack = rootCanPop || !isGarden;
+    final showBack = (canPopInside?.call() ?? false) || !isGarden;
     final icon = showBack ? Icons.arrow_back : Icons.exit_to_app;
     final tooltip = showBack ? 'Back' : 'Exit';
 
@@ -39,8 +46,8 @@ class BottomNav extends ConsumerWidget {
             IconButton(
               tooltip: tooltip,
               onPressed: () async {
-                if (rootCanPop) {
-                  Navigator.of(context, rootNavigator: true).pop();
+                if (canPopInside?.call() ?? false) {
+                  await popInside?.call();
                   return;
                 }
                 if (!isGarden) {

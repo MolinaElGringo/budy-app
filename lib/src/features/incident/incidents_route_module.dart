@@ -1,12 +1,9 @@
 // @author:     Sebastian Diaz
-// Purpose:
-// Comments:
+// Purpose:     Defines routes for the Incidents feature.
+// Comments:    -
 // Date:        27.08.2025
 // -----------------------------------------------------------------------------------------
 
-
-import 'package:application/src/core/domain/entities/incident.dart';
-import 'package:flutter/material.dart';
 import '../../app/navigation/route_module.dart';
 import '../../app/navigation/routes.dart';
 import 'presentation/incidents_page.dart';

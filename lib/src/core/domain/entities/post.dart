@@ -1,17 +1,17 @@
 // @author:     Sebastian Diaz
-// Purpose:
-// Comments:
+// Purpose:     represents a post related to a plant and its author.
+// Comments:    -
 // Date:        27.08.2025
 // -----------------------------------------------------------------------------------------
 
+import 'dart:ui';
 
-/// Post lié à une plante et à son auteur.
 class Post {
   final String id;
-  final String userId;     // auteur
-  final String plantId;    // la plante concernée (doit appartenir à userId)
+  final String userId;
+  final String plantId;
   final String name;
-  final String? image;
+  final Image? image;
   final DateTime createdAt;
 
   const Post({

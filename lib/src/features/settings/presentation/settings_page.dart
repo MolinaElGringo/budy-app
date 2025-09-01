@@ -1,9 +1,8 @@
 // @author:     Sebastian Diaz
-// Purpose:
-// Comments:
+// Purpose:     represents the structure of settings in the application.
+// Comments:    -
 // Date:        27.08.2025
 // -----------------------------------------------------------------------------------------
-
 
 import 'package:flutter/material.dart';
 

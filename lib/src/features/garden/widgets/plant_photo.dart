@@ -1,19 +1,28 @@
+// @author:     Sebastian Diaz
+// Purpose:     Reusable plant tile: photo left + info card right.
+// Comments:    Compact, overflow-safe, and SliverList-friendly.
+// Date:        28.08.2025
+// -----------------------------------------------------------------------------------------
+// Purpose: Left photo: displays bytes with fallback placeholder
+// -----------------------------------------------------------------------------------------
+
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 class PlantPhoto extends StatelessWidget {
   const PlantPhoto({
     super.key,
-    required this.image,
+    required this.imageBytes,
     this.borderRadius = 16,
   });
 
-  final String? image;
+  final Uint8List? imageBytes;
   final double borderRadius;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    Widget placeholder = Container(
+    final placeholder = Container(
       color: scheme.surfaceVariant,
       child: const Center(child: Icon(Icons.image, size: 36)),
     );
@@ -22,11 +31,12 @@ class PlantPhoto extends StatelessWidget {
       borderRadius: BorderRadius.circular(borderRadius),
       child: AspectRatio(
         aspectRatio: 4 / 5,
-        child: (image == null || image!.isEmpty)
+        child: (imageBytes == null || imageBytes!.isEmpty)
             ? placeholder
-            : Image.network(
-          image!,
+            : Image.memory(
+          imageBytes!,
           fit: BoxFit.cover,
+          gaplessPlayback: true,
           errorBuilder: (_, __, ___) => placeholder,
         ),
       ),

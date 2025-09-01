@@ -1,9 +1,8 @@
 // @author:     Sebastian Diaz
-// Purpose:
-// Comments:
+// Purpose:     Represents a plant variety with an ID and name.
+// Comments:    -
 // Date:        27.08.2025
 // -----------------------------------------------------------------------------------------
-
 
 class Variety {
   final String id;
