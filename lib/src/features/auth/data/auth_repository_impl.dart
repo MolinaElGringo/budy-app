@@ -33,7 +33,7 @@ class AuthRepository implements AuthService {
     _api.setBearer(token);
 
     final me = await _remote.me();
-    return User.fromJson(me['user'] as Map<String, dynamic>);
+    return User.fromJson(me);
   }
 
   @override
@@ -50,7 +50,7 @@ class AuthRepository implements AuthService {
     _api.setBearer(token);
 
     final me = await _remote.me();
-    return User.fromJson(me['user'] as Map<String, dynamic>);
+    return User.fromJson(me);
   }
 
   @override
@@ -70,7 +70,7 @@ class AuthRepository implements AuthService {
 
     try {
       final me = await _remote.me();
-      return User.fromJson(me['user'] as Map<String, dynamic>);
+      return User.fromJson(me);
     } catch (_) {
       return null;
     }
