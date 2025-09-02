@@ -6,9 +6,10 @@
 // Purpose: Abstraction the UI depends on. Impl lives in /data.
 // -----------------------------------------------------------------------------------------
 
+import 'package:application/src/core/domain/entities/plant_detail.dart';
 import 'package:application/src/core/domain/entities/plant_with_snapshot.dart';
 
 abstract class PlantRepository {
   Future<List<PlantWithSnapshot>> getPlants();
-  Future<PlantWithSnapshot> getPlantDetail(String plantId);
+  Future<PlantDetail> getPlantDetail(String plantId);
 }
