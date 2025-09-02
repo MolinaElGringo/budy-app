@@ -1,7 +1,7 @@
-// @author:     Sebastian Diaz
-// Purpose:     Post card UI using domain entities.
-// Comments:    Shows optional title above the content; opens detail sheet.
-// Date:        01.09.2025
+// author:     Sebastian Diaz
+// Purpose:    Post card UI using domain entities.
+// Comments:   Opens detail sheet via showPostDetail(...) (Riverpod wrapper).
+// Date:       02.09.2025
 // -----------------------------------------------------------------------------------------
 
 import 'dart:convert';
@@ -25,7 +25,7 @@ class PostCard extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: radius),
       child: InkWell(
         borderRadius: radius,
-        onTap: () => showPostDetail(context, item),
+        onTap: () => showPostDetail(context, item), // wrapper fourni dans la sheet
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(
@@ -51,7 +51,6 @@ class PostCard extends StatelessWidget {
 
               const SizedBox(height: 12),
 
-              // Image (URL or bytes) with Hero if present
               if (item.imageBytes != null ||
                   (item.imageUrl != null && item.imageUrl!.isNotEmpty))
                 Hero(
@@ -59,16 +58,13 @@ class PostCard extends StatelessWidget {
                   child: _PostImage(bytes: item.imageBytes, url: item.imageUrl),
                 ),
 
-              // Espace plus court avant le titre
               const SizedBox(height: 8),
 
-              // Titre si présent
               if ((item.post.title ?? '').isNotEmpty) ...[
                 Text(item.post.title!, style: Theme.of(context).textTheme.titleSmall),
                 const SizedBox(height: 6),
               ],
 
-              // Caption/content
               if (item.post.name.isNotEmpty)
                 Text(item.post.name, style: Theme.of(context).textTheme.bodyMedium),
             ],

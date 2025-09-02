@@ -1,6 +1,7 @@
 // @author:     Sebastian Diaz
 // Purpose:     DTO for one community post with comments.
 // Comments:    Matches Swagger; image can be URL, base64, or "placeholder".
+//              Adds createdAt (timestamp) for detail header.
 // Date:        01.09.2025
 // -----------------------------------------------------------------------------------------
 
@@ -18,6 +19,7 @@ class PostDetailDto {
   final Uint8List? imageBytes;  // decoded base64/data:
   final String? imageUrl;       // http(s) URL
   final List<CommentDto> comments;
+  final DateTime? createdAt;    // <-- added
 
   const PostDetailDto({
     required this.id,
@@ -27,6 +29,7 @@ class PostDetailDto {
     required this.imageBytes,
     required this.imageUrl,
     required this.comments,
+    required this.createdAt,
   });
 
   factory PostDetailDto.fromJson(Map<String, dynamic> json) {
@@ -77,6 +80,12 @@ class PostDetailDto {
         .map((e) => CommentDto.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList(growable: false);
 
+    // ---- Timestamp (createdAt) for detail header
+    DateTime? createdAt;
+    final t = json['timestamp'] ?? json['created_at'] ?? json['createdAt'] ?? json['date'];
+    if (t is String) createdAt = DateTime.tryParse(t);
+    if (t is num) createdAt = DateTime.fromMillisecondsSinceEpoch(t.toInt());
+
     return PostDetailDto(
       id: '${json['id']}',
       title: title,
@@ -85,6 +94,7 @@ class PostDetailDto {
       imageBytes: bytes,
       imageUrl: url,
       comments: comments,
+      createdAt: createdAt,
     );
   }
 
@@ -96,5 +106,6 @@ class PostDetailDto {
     imageBytes: imageBytes,
     imageUrl: imageUrl,
     comments: newComments,
+    createdAt: createdAt,
   );
 }
