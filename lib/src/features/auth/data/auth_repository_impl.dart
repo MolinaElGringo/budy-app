@@ -32,7 +32,7 @@ class AuthRepository implements AuthService {
     await _store.save(token);
     _api.setBearer(token);
 
-    final me = await _api.getJsonP('/auth/me');
+    final me = await _remote.me();
     return User.fromJson(me['user'] as Map<String, dynamic>);
   }
 
@@ -49,7 +49,7 @@ class AuthRepository implements AuthService {
     await _store.save(token);
     _api.setBearer(token);
 
-    final me = await _api.getJsonP('/auth/me');
+    final me = await _remote.me();
     return User.fromJson(me['user'] as Map<String, dynamic>);
   }
 
@@ -69,7 +69,7 @@ class AuthRepository implements AuthService {
     if (token == null || token.isEmpty) return null;
 
     try {
-      final me = await _api.getJsonP('/auth/me');
+      final me = await _remote.me();
       return User.fromJson(me['user'] as Map<String, dynamic>);
     } catch (_) {
       return null;

@@ -19,7 +19,7 @@ class AppConfig {
     const b = String.fromEnvironment('BASE_URL', defaultValue: '');
     return a.isNotEmpty
         ? a
-        : (b.isNotEmpty ? b : 'http://localhost:3000'); // desktop default
+        : (b.isNotEmpty ? b : 'http://10.0.2.2:3000'); // desktop default
   })();
 
   /// API prefix (leading slash, no trailing). e.g., '/api' or '' if none.
