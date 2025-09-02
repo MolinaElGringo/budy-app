@@ -1,6 +1,8 @@
 // @author:     Sebastian Diaz
 // Purpose:     Remote data source for Community feature.
 // Comments:    Compatible with your ApiClient + prefix/query helpers.
+//              Adds: fetchMyPlantsLight(), createPost(..., imageDataUrl, plantId).
+//              Backward-friendly: can still accept raw bytes if needed.
 // Date:        02.09.2025
 // -----------------------------------------------------------------------------------------
 
@@ -20,7 +22,6 @@ class PostRemoteDs {
 
   /// GET /community/posts?page=1
   /// Swagger: page, pageSize, total_number_posts, posts[...]
-  /// Falls back gracefully if some totals are absent.  (OpenAPI ref)
   Future<FeedPageDto> fetchPage({required int page}) async {
     final map = await _client.getJsonPQ('/community/posts', query: {'page': page});
 
@@ -54,10 +55,7 @@ class PostRemoteDs {
     return PostDetailDto.fromJson(Map<String, dynamic>.from(map));
   }
 
-  /// Optionnel: si le backend ne renvoie pas les comments dans le détail.
-  /// Essaie:
-  ///  - GET /community/posts/{id}/comments (List ou {comments:[...]})
-  ///  - GET /community/comments?postId={id} (List ou {comments|items:[...]})
+  /// If your backend sometimes separates comments from the detail.
   Future<List<CommentDto>> fetchCommentsForPost({required String postId}) async {
     List<CommentDto> _parse(dynamic res) {
       if (res is List) {
@@ -93,58 +91,67 @@ class PostRemoteDs {
   }
 
   /// POST /community/posts/{postId}/comments
-  /// body: { text, response_id? }  // response_id doit être un Int pour le backend
+  /// body: { text, response_id? }  // response_id must be Int for backend
   Future<CommentDto> createComment({
     required String postId,
     required String text,
-    String? responseId, // vient souvent en String depuis le JSON
+    String? responseId, // often String in UI, convert to int if possible
   }) async {
     final body = <String, dynamic>{
       'text': text,
-      // Convertir proprement en int si possible, sinon ne pas envoyer
-      if (responseId != null && responseId.isNotEmpty)
-        'response_id': int.tryParse(responseId),
+      if (responseId != null && responseId.isNotEmpty) 'response_id': int.tryParse(responseId),
     };
 
-    // Si le parse a échoué (null), retire la clé pour éviter d'envoyer "null"
     if (body['response_id'] == null) {
-      body.remove('response_id');
+      body.remove('response_id'); // don't send null
     }
 
     final map = await _client.postJsonP('/community/posts/$postId/comments', body);
     return CommentDto.fromJson(Map<String, dynamic>.from(map));
   }
 
-
   /// POST /community/posts
-  /// body: { title?, content, timestamp, [image]? }
-  /// - If no imageBytes were selected, we DO NOT include the "image" key at all.
+  /// body: { title?, content, image?, plant_id? }
+  /// - Prefer `imageDataUrl` if provided (already encoded).
+  /// - If `imageBytes` is provided (legacy), it will be converted to a data URL.
   Future<PostDetailDto> createPost({
     String? title,
     required String content,
+    // legacy path:
     Uint8List? imageBytes,
-    String? imageMimeType, // e.g. "image/jpeg"
-    DateTime? when,
+    String? imageMimeType,   // e.g. "image/jpeg"
+    // preferred path:
+    String? imageDataUrl,
+    int? plantId,
   }) async {
+    String? img = imageDataUrl?.trim();
+    if ((img == null || img.isEmpty) && imageBytes != null && imageBytes.isNotEmpty) {
+      final mime = (imageMimeType == null || imageMimeType.isEmpty) ? 'image/jpeg' : imageMimeType;
+      img = 'data:$mime;base64,${base64Encode(imageBytes)}';
+    }
+
     final body = <String, dynamic>{
       if (title != null && title.trim().isNotEmpty) 'title': title.trim(),
       'content': content,
-      'timestamp': (when ?? DateTime.now().toUtc().toIso8601String()),
+      if (img != null && img.isNotEmpty) 'image': img,
+      if (plantId != null) 'plant_id': plantId,
     };
-
-    if (imageBytes != null && imageBytes.isNotEmpty) {
-      final mime = (imageMimeType == null || imageMimeType.isEmpty) ? 'image/jpeg' : imageMimeType;
-      body['image'] = 'data:$mime;base64,${base64Encode(imageBytes)}';
-    }
-    // else: do NOT send 'image' at all.
 
     final map = await _client.postJsonP('/community/posts', body);
     return PostDetailDto.fromJson(Map<String, dynamic>.from(map));
   }
 
+  /// GET /plants/lightList → [{id, name}]
+  Future<List<PlantRefDto>> fetchMyPlantsLight() async {
+    final res = await _client.getJsonListP('/plants/lightList');
+    return res
+        .whereType<Map>()
+        .map((e) => PlantRefDto.fromJson(Map<String, dynamic>.from(e)))
+        .toList(growable: false);
+  }
 }
 
-/// Page envelope pour la pagination du feed (DTO → Repository).
+/// Simple page envelope for feed pagination.
 class FeedPageDto {
   final int page; // 1-based
   final int pageSize;
@@ -165,4 +172,17 @@ class FeedPageDto {
   }
 
   bool get hasNext => page < totalPages;
+}
+
+class PlantRefDto {
+  final int id;
+  final String name;
+  const PlantRefDto({required this.id, required this.name});
+
+  factory PlantRefDto.fromJson(Map<String, dynamic> json) {
+    return PlantRefDto(
+      id: (json['id'] as num).toInt(),
+      name: (json['name'] ?? '').toString(),
+    );
+  }
 }

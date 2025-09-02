@@ -1,79 +1,61 @@
 // author:     Sebastian Diaz
-// purpose:    Follow/Unfollow + username validation + check follow state (no UI list).
+// purpose:    Follow/Unfollow + username → id + follow status lookups.
+// notes:      Uses your ApiClient helpers (P/PQ). Robust username→id resolution.
 // date:       2025-09-03
 // -----------------------------------------------------------------------------------------
 
 import 'package:application/src/core/network/api_client.dart';
 import 'package:application/src/core/network/api_client_extensions.dart';
 
-class FollowUserDto {
-  final String username;
-  final String? picture;
-  const FollowUserDto({required this.username, this.picture});
-
-  factory FollowUserDto.fromJson(Map<String, dynamic> json) {
-    final u = (json['username'] ?? json['name'] ?? json['user'] ?? '').toString();
-    final p = (json['picture'] ?? json['profile_picture'] ?? json['avatar'])?.toString();
-    return FollowUserDto(username: u, picture: (p != null && p.isNotEmpty) ? p : null);
-  }
-}
-
 class FollowRemoteDs {
   final ApiClient _api;
   const FollowRemoteDs(this._api);
 
-  /// Username exists?
-  Future<bool> validateUsername(String username) async {
+  /// Resolve a username to a numeric user id by trying a few common routes.
+  /// Returns null if not found.
+  Future<int?> resolveUserId(String username) async {
     final u = username.trim();
-    if (u.isEmpty) return false;
+    if (u.isEmpty) return null;
 
-    // Try a few common endpoints
-    for (final p in ['/user/$u', '/users/$u', '/user/profile/$u', '/profile/$u']) {
+    // Try likely user profile routes that return { id, username, ... } or { user: {...} }
+    final paths = <String>[
+      '/user/$u',
+      '/users/$u',
+      '/user/profile/$u',
+      '/profile/$u',
+    ];
+
+    for (final p in paths) {
       try {
         final res = await _api.getJsonP(p);
         if (res is Map) {
           final m = Map<String, dynamic>.from(res);
-          final found = (m['username'] ??
-              m['name'] ??
-              (m['profile'] is Map ? (m['profile'] as Map)['username'] : null))
-              ?.toString();
-          if (found != null && found.isNotEmpty) return true;
+
+          dynamic rawId = m['id'];
+          if (rawId == null && m['user'] is Map) rawId = (m['user'] as Map)['id'];
+          if (rawId == null && m['profile'] is Map) rawId = (m['profile'] as Map)['id'];
+
+          if (rawId is num) return rawId.toInt();
+          final parsed = int.tryParse(rawId?.toString() ?? '');
+          if (parsed != null) return parsed;
         }
-      } catch (_) {/* next */}
+      } catch (_) {/* try next */}
     }
+    return null;
+  }
+
+  /// True if *I* follow that user id.
+  Future<bool> isFollowingById(int userId) async {
+    final res = await _api.getJsonP('/user/following/$userId');
+    if (res is Map && res['isFollowing'] is bool) return res['isFollowing'] as bool;
     return false;
   }
 
-  /// Get current following (internal use to decide button label).
-  Future<List<FollowUserDto>> fetchFollowing() async {
-    final paths = ['/user/following', '/user/follows', '/users/following', '/users/follows'];
-    for (final p in paths) {
-      try {
-        final res = await _api.getJsonP(p);
-        Iterable raw = const [];
-        if (res is List) raw = res as Iterable;
-        if (res is Map) {
-          final v = res['following'] ?? res['users'] ?? res['items'] ?? res['data'];
-          if (v is List) raw = v;
-        }
-        return raw.map((e) {
-          if (e is Map) return FollowUserDto.fromJson(Map<String, dynamic>.from(e));
-          return FollowUserDto(username: e.toString());
-        }).toList(growable: false);
-      } catch (_) {/* try next */}
-    }
-    return const <FollowUserDto>[];
-  }
-
-  /// Am I following this username?
-  Future<bool> isFollowing(String username) async {
-    try {
-      final list = await fetchFollowing();
-      final q = username.trim().toLowerCase();
-      return list.any((u) => u.username.toLowerCase() == q);
-    } catch (_) {
-      return false;
-    }
+  /// True if that user id follows *me* (not required for the button, but handy).
+  Future<bool> isFollowerById(int userId) async {
+    final res = await _api.getJsonP('/user/followers/$userId');
+    if (res is Map && res['isFollowing'] is bool) return res['isFollowing'] as bool;
+    return false;
   }
 
   /// POST /user/add/{username}

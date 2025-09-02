@@ -154,16 +154,18 @@ final followRemoteDsProvider = Provider<FollowRemoteDs>((ref) {
 });
 
 class FollowToggleState {
-  final String query;        // current input
-  final bool checking;       // loading while validating/reading follow state
-  final bool exists;         // username exists?
-  final bool? isFollowing;   // null = unknown (when !exists), true/false otherwise
+  final String query;
+  final bool checking;          // currently resolving username / status
+  final bool exists;            // username resolved to an id
+  final int? userId;            // resolved id (null if unknown)
+  final bool? isFollowing;      // null when unknown/invalid
   final Object? error;
 
   const FollowToggleState({
     required this.query,
     required this.checking,
     required this.exists,
+    required this.userId,
     required this.isFollowing,
     this.error,
   });
@@ -172,21 +174,29 @@ class FollowToggleState {
     String? query,
     bool? checking,
     bool? exists,
-    bool? isFollowing, // pass explicitly even if false
-    Object? error,
+    int? userId,
+    bool? isFollowing,
+    Object? error = const _NoErr(),
   }) {
     return FollowToggleState(
       query: query ?? this.query,
       checking: checking ?? this.checking,
       exists: exists ?? this.exists,
-      isFollowing: isFollowing,
-      error: error,
+      userId: userId ?? this.userId,
+      isFollowing: isFollowing ?? this.isFollowing,
+      error: error is _NoErr ? this.error : error,
     );
   }
 
-  static const empty =
-  FollowToggleState(query: '', checking: false, exists: false, isFollowing: null);
+  static const empty = FollowToggleState(
+    query: '',
+    checking: false,
+    exists: false,
+    userId: null,
+    isFollowing: null,
+  );
 }
+class _NoErr { const _NoErr(); }
 
 final followToggleControllerProvider =
 StateNotifierProvider<FollowToggleController, FollowToggleState>((ref) {
@@ -198,62 +208,53 @@ class FollowToggleController extends StateNotifier<FollowToggleState> {
   final FollowRemoteDs _ds;
   FollowToggleController(this._ds) : super(FollowToggleState.empty);
 
-  static final _pattern = RegExp(r'^[a-zA-Z0-9_.]{3,32}$');
   Timer? _debounce;
+  // simple sanity check; adjust to your username rules
+  static final _pattern = RegExp(r'^[a-zA-Z0-9_.]{3,32}$');
 
+  /// Called by the search TextField onChanged
   void setQuery(String q) {
-    state = FollowToggleState.empty.copy(query: q.trim());
+    state = state.copy(query: q, checking: false, exists: false, userId: null, isFollowing: null, error: null);
     _debounce?.cancel();
 
-    final t = q.trim();
-    if (t.isEmpty || !_pattern.hasMatch(t)) {
-      // invalid → neutral (“-”), disabled
-      return;
-    }
+    final trimmed = q.trim();
+    if (trimmed.isEmpty || !_pattern.hasMatch(trimmed)) return;
 
     state = state.copy(checking: true);
 
     _debounce = Timer(const Duration(milliseconds: 350), () async {
       try {
-        final exists = await _ds.validateUsername(t);
-        if (!exists) {
-          state = state.copy(checking: false, exists: false, isFollowing: null, error: null);
+        // 1) username -> id
+        final id = await _ds.resolveUserId(trimmed);
+        if (id == null) {
+          state = state.copy(checking: false, exists: false, userId: null, isFollowing: null);
           return;
         }
-        final following = await _ds.isFollowing(t);
+
+        // 2) check follow status using the new boolean endpoint
+        final following = await _ds.isFollowingById(id);
         state = state.copy(
           checking: false,
           exists: true,
+          userId: id,
           isFollowing: following,
-          error: null,
         );
       } catch (e) {
-        state = state.copy(checking: false, exists: false, isFollowing: null, error: e);
+        state = state.copy(checking: false, exists: false, userId: null, isFollowing: null, error: e);
       }
     });
   }
 
   Future<void> toggle() async {
-    final u = state.query;
+    final u = state.query.trim();
     if (!state.exists || u.isEmpty) return;
 
-    // optimistic UI
-    final currently = state.isFollowing == true;
-    state = state.copy(isFollowing: !currently, checking: true);
-
-    try {
-      if (currently) {
-        await _ds.unfollow(u);
-      } else {
-        await _ds.follow(u);
-      }
-      // confirm, and re-check follow state to stay honest
-      final fresh = await _ds.isFollowing(u);
-      state = state.copy(isFollowing: fresh, checking: false, error: null);
-    } catch (e) {
-      // rollback on error
-      state = state.copy(isFollowing: currently, checking: false, error: e);
-      rethrow;
+    if (state.isFollowing == true) {
+      await _ds.unfollow(u);
+      state = state.copy(isFollowing: false);
+    } else {
+      await _ds.follow(u);
+      state = state.copy(isFollowing: true);
     }
   }
 

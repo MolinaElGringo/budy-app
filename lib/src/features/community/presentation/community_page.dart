@@ -219,6 +219,14 @@ class _CommunityPageState extends ConsumerState<CommunityPage> {
             child: Column(
               children: [
                 const SizedBox(height: 16),
+
+                // 👇 Message sympa AVANT le bouton
+                if (!feed.isLoading && feed.items.isNotEmpty) ...[
+                  Text('You are all caught up 🌿',
+                      style: Theme.of(context).textTheme.bodyMedium),
+                  const SizedBox(height: 12),
+                ],
+
                 if (!feed.isLoading)
                   FilledButton.icon(
                     onPressed: () => Navigator.of(context).push(
