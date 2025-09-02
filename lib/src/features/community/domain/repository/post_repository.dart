@@ -1,6 +1,6 @@
 // @author:     Sebastian Diaz
 // Purpose:     Repository contract for Community posts (domain-first).
-// Comments:    Returns domain objects wrapped in a paginated result.
+// Comments:    Returns domain objects wrapped in paginated result.
 // Date:        01.09.2025
 // -----------------------------------------------------------------------------------------
 
@@ -22,7 +22,7 @@ class FeedResult<T> {
   int get totalPages {
     if (pageSize <= 0) return 1;
     final t = (totalPosts / pageSize).ceil();
-    return t < 1 ? 1 : t; // clamp to >= 1 to handle empty feeds cleanly
+    return t < 1 ? 1 : t; // clamp >= 1
   }
 
   bool get hasNext => page < totalPages;

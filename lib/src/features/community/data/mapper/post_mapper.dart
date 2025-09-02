@@ -1,20 +1,19 @@
 // @author:     Sebastian Diaz
 // Purpose:     Map Community DTOs to Domain entities.
-// Comments:    Produces a PostWithAuthor view model that holds domain Post+User
-//              plus optional image data for the UI. Domain remains clean.
+// Comments:    Produces a PostWithAuthor VM (domain Post+User + image payload).
 // Date:        01.09.2025
 // -----------------------------------------------------------------------------------------
 
 import 'dart:typed_data';
 
-import 'package:application/src/features/community/data/remote/dto/post_dto.dart';
-import 'package:application/src/core/domain/entities/post.dart' as dom;
+import 'package:application/src/core/domain/entities/post.dart' as dom_p;
 import 'package:application/src/core/domain/entities/user.dart' as dom_u;
+import 'package:application/src/features/community/data/remote/dto/post_dto.dart';
 
 /// Lightweight view model for the UI: domain entities + image payload.
 class PostWithAuthor {
-  final dom.Post post;        // domain Post
-  final dom_u.User author;    // domain User
+  final dom_p.Post post;
+  final dom_u.User author;
   final Uint8List? imageBytes;
   final String? imageUrl;
 
@@ -27,23 +26,23 @@ class PostWithAuthor {
 }
 
 extension PostDtoToDomain on PostDto {
-  /// Convert transport DTO to domain entities.
   PostWithAuthor toDomain() {
     final author = dom_u.User(
-      id: int.tryParse(userId) ?? 0,
+      id: _asInt(userId),
       username: username,
-      email: '',                 // not provided by /community/posts
+      email: '',
       picture: userPicture,
     );
 
-    // Your domain Post has "name" (we map content -> name)
-    final post = dom.Post(
-      id: id,
-      userId: userId,
-      plantId: plantId ?? '',
-      name: caption,
-      image: null,               // UI uses imageBytes/imageUrl from this VM
-      createdAt: createdAt,
+    final post = dom_p.Post(
+      id: _asInt(id),
+      // Take the DTO title if present, normalize blanks to null
+      title: (title != null && title!.trim().isNotEmpty) ? title!.trim() : null,
+      name: caption,                   // API "content" -> domain "name"
+      user: author,
+      image: null,                     // UI reads imageBytes/imageUrl from the VM
+      timestamp: createdAt,
+      comments: const [],
     );
 
     return PostWithAuthor(
@@ -53,4 +52,11 @@ extension PostDtoToDomain on PostDto {
       imageUrl: imageUrl,
     );
   }
+}
+
+// Defensive int parser (accepts int/num/string)
+int _asInt(dynamic v) {
+  if (v is int) return v;
+  if (v is num) return v.toInt();
+  return int.tryParse(v?.toString() ?? '') ?? 0;
 }

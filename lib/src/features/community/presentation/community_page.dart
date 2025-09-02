@@ -50,6 +50,28 @@ class _CommunityPageState extends ConsumerState<CommunityPage> {
         controller: _controller,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
+          // Error banner (non bloquant)
+          if (state.error != null)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: MaterialBanner(
+                  elevation: 0,
+                  backgroundColor: Theme.of(context).colorScheme.errorContainer,
+                  content: Text(
+                    'Failed to load feed. Pull to refresh.',
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => ref.read(feedControllerProvider.notifier).loadFirstPage(),
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
           // Empty state
           if (state.items.isEmpty && !state.isLoading)
             SliverToBoxAdapter(
@@ -81,7 +103,10 @@ class _CommunityPageState extends ConsumerState<CommunityPage> {
               padding: const EdgeInsets.only(top: 8),
               sliver: SliverList(
                 delegate: SliverChildBuilderDelegate(
-                      (context, i) => PostCard(item: state.items[i]),
+                      (context, i) => PostCard(
+                    key: ValueKey('post-${state.items[i].post.id}'),
+                    item: state.items[i],
+                  ),
                   childCount: state.items.length,
                 ),
               ),
@@ -92,7 +117,8 @@ class _CommunityPageState extends ConsumerState<CommunityPage> {
             child: Column(
               children: [
                 const SizedBox(height: 16),
-                const Text('You are all caught up 🌿'),
+                if (!state.isLoading && state.items.isNotEmpty)
+                  const Text('You are all caught up 🌿'),
                 if (state.totalPages > 1) ...[
                   const SizedBox(height: 8),
                   _Paginator(

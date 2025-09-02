@@ -1,7 +1,6 @@
 // @author:     Sebastian Diaz
-// Purpose:     DTOs for Community posts.
-// Comments:    Matches Swagger: { posts:[ { id, user:{id,name,profile_picture}, content, image, plant_id, timestamp } ] }.
-//              Robust to numeric IDs. Handles image as base64/data URL OR http(s) URL.
+// Purpose:     DTOs for Community posts list.
+// Comments:    Matches Swagger list items; robust to URL/base64/placeholder.
 // Date:        01.09.2025
 // -----------------------------------------------------------------------------------------
 
@@ -10,19 +9,31 @@ import 'dart:typed_data';
 
 class PostDto {
   final String id;
+  final String? title;
+
+  // Author
   final String userId;
-  final String username;          // Swagger: user.name
-  final String? userPicture;      // Swagger: user.profile_picture (URL or null)
-  final String caption;           // Swagger: content
-  final Uint8List? imageBytes;    // decoded base64/data:
-  final String? imageUrl;         // http(s) URL
-  final String? plantId;          // Swagger: plant_id
-  final int likeCount;            // not in Swagger (reserved)
-  final int commentCount;         // not in Swagger (reserved)
-  final DateTime createdAt;       // Swagger: timestamp (ISO-8601)
+  final String username;
+  final String? userPicture;
+
+  // Content
+  final String caption;
+
+  // Image payload
+  final Uint8List? imageBytes;
+  final String? imageUrl;
+
+  // Links / counters
+  final String? plantId;
+  final int likeCount;
+  final int commentCount;
+
+  /// Creation timestamp (nullable – no "now()" fallback)
+  final DateTime? createdAt;
 
   const PostDto({
     required this.id,
+    this.title,
     required this.userId,
     required this.username,
     required this.caption,
@@ -36,27 +47,32 @@ class PostDto {
   });
 
   factory PostDto.fromJson(Map<String, dynamic> json) {
-    // --- Author mapping ---
+    // --- Author ---
     final user = (json['user'] is Map) ? (json['user'] as Map) : const {};
     final userId = '${user['id'] ?? ''}';
-    final username = (user['name'] ?? '').toString();
+    final username = (user['name'] ?? user['username'] ?? '').toString();
 
-    // profile_picture can be "placeholder", empty, null, or a URL
+    // profile_picture: can be "placeholder" | empty | null | URL | base64
     final pp = user['profile_picture']?.toString();
     final userPicture = (pp == null || pp.isEmpty || pp == 'placeholder') ? null : pp;
+
+    // --- Title ---
+    final rawTitle = json['title']?.toString();
+    final title = (rawTitle != null && rawTitle.trim().isNotEmpty) ? rawTitle.trim() : null;
 
     // --- Caption ---
     final caption = (json['content'] ?? '').toString();
 
-    // --- Timestamp (ISO string or millis) ---
+    // --- Timestamp (nullable, no fake "now") ---
     final ts = json['timestamp'];
-    final createdAt = ts is String
-        ? (DateTime.tryParse(ts) ?? DateTime.now())
-        : (ts is num
-        ? DateTime.fromMillisecondsSinceEpoch(ts.toInt())
-        : DateTime.now());
+    DateTime? createdAt;
+    if (ts is String) {
+      createdAt = DateTime.tryParse(ts);
+    } else if (ts is num) {
+      createdAt = DateTime.fromMillisecondsSinceEpoch(ts.toInt(), isUtc: false);
+    }
 
-    // --- Image: http(s) URL OR data/base64 OR placeholder ---
+    // --- Image: URL OR data/base64 OR placeholder ---
     final rawImg = json['image']?.toString();
     Uint8List? bytes;
     String? url;
@@ -78,6 +94,7 @@ class PostDto {
 
     return PostDto(
       id: '${json['id']}',
+      title: title,
       userId: userId,
       username: username,
       caption: caption,

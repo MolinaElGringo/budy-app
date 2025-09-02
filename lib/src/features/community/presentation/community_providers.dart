@@ -1,20 +1,22 @@
 // @author:     Sebastian Diaz
-// Purpose:     Riverpod providers for Community feature (domain entities).
-// Comments:    Adds 'hasMore' logic: show "Load more" if page is full OR totalPages says there is a next.
+// Purpose:     Riverpod providers for Community feature.
+// Comments:    postDetailProvider is TOP-LEVEL (not inside a class).
 // Date:        01.09.2025
 // -----------------------------------------------------------------------------------------
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:application/src/app/app_providers.dart';
+import '../data/remote/post_remote_ds.dart';
+import '../data/post_repository_impl.dart';
+import '../domain/repository/post_repository.dart';
+import '../data/mapper/post_mapper.dart';
+import '../data/remote/dto/post_detail_dto.dart';
 
-import 'package:application/src/features/community/data/remote/post_remote_ds.dart';
-import 'package:application/src/features/community/data/post_repository_impl.dart';
-import 'package:application/src/features/community/domain/repository/post_repository.dart';
-import 'package:application/src/features/community/data/mapper/post_mapper.dart';
+// ---------- Data sources & repo ----------
 
 final postRemoteDsProvider = Provider<PostRemoteDs>((ref) {
-  final api = ref.watch(apiClientProvider); // same instance as Garden/Auth
+  final api = ref.watch(apiClientProvider);
   return PostRemoteDs(api);
 });
 
@@ -23,13 +25,15 @@ final postRepositoryProvider = Provider<PostRepository>((ref) {
   return PostRepositoryImpl(ds);
 });
 
+// ---------- Feed state ----------
+
 class FeedState {
   final List<PostWithAuthor> items;
   final int page;          // 1-based
   final int pageSize;
   final int totalPages;
   final bool isLoading;
-  final bool hasMore;      // <— NEW
+  final bool hasMore;      // show "Load more" if full page OR total says next
   final Object? error;
 
   const FeedState({
@@ -62,11 +66,9 @@ class FeedState {
     );
   }
 }
-
 class _NoChange { const _NoChange(); }
 
-final feedControllerProvider =
-StateNotifierProvider<FeedController, FeedState>((ref) {
+final feedControllerProvider = StateNotifierProvider<FeedController, FeedState>((ref) {
   final repo = ref.watch(postRepositoryProvider);
   return FeedController(repo);
 });
@@ -89,10 +91,7 @@ class FeedController extends StateNotifier<FeedState> {
     state = state.copy(isLoading: true, error: const _NoChange());
     try {
       final res = await _repo.fetchPage(page: 1);
-
-      // hasMore is true if API says there’s a next page OR current page is full
       final more = (res.page < res.totalPages) || (res.items.length == res.pageSize);
-
       state = FeedState(
         items: res.items,
         page: res.page,
@@ -102,7 +101,7 @@ class FeedController extends StateNotifier<FeedState> {
         hasMore: more,
       );
     } catch (e) {
-      state = state.copy(isLoading: false, error: e, hasMore: false);
+      state = state.copy(isLoading: false, error: e);
     }
   }
 
@@ -112,10 +111,8 @@ class FeedController extends StateNotifier<FeedState> {
     try {
       final next = state.page + 1;
       final res = await _repo.fetchPage(page: next);
-
       final more = (res.page < res.totalPages) || (res.items.length == res.pageSize);
-
-      state = state.copy(
+      state = FeedState(
         items: [...state.items, ...res.items],
         page: res.page,
         pageSize: res.pageSize,
@@ -128,13 +125,12 @@ class FeedController extends StateNotifier<FeedState> {
     }
   }
 
-  Future<void> jumpTo(int targetPage) async {
+  Future<void> jumpTo(int page) async {
     if (state.isLoading) return;
     state = state.copy(isLoading: true, error: const _NoChange());
     try {
-      final res = await _repo.fetchPage(page: targetPage);
+      final res = await _repo.fetchPage(page: page);
       final more = (res.page < res.totalPages) || (res.items.length == res.pageSize);
-
       state = FeedState(
         items: res.items,
         page: res.page,
@@ -148,3 +144,15 @@ class FeedController extends StateNotifier<FeedState> {
     }
   }
 }
+
+// ---------- Detail (top-level provider) ----------
+
+final postDetailProvider =
+FutureProvider.family.autoDispose<PostDetailDto, String>((ref, postId) async {
+  final ds = ref.watch(postRemoteDsProvider); // watch → réagit si ApiClient/token change
+  final detail = await ds.fetchDetail(postId: postId);
+  if (detail.comments.isNotEmpty) return detail;
+
+  final extra = await ds.fetchCommentsForPost(postId: postId);
+  return extra.isEmpty ? detail : detail.copyWithComments(extra);
+});

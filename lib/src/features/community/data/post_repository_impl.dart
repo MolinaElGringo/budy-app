@@ -1,12 +1,12 @@
 // @author:     Sebastian Diaz
-// Purpose:     Repository implementation for Community posts (domain).
-// Comments:    Maps DTOs from remote to domain Post+User with pagination meta.
+// Purpose:     Repository implementation for Community posts.
+// Comments:    Maps DTOs -> domain and forwards pagination meta.
 // Date:        01.09.2025
 // -----------------------------------------------------------------------------------------
 
-import 'package:application/src/features/community/data/remote/post_remote_ds.dart';
-import 'package:application/src/features/community/data/mapper/post_mapper.dart';
-import 'package:application/src/features/community/domain/repository/post_repository.dart';
+import 'remote/post_remote_ds.dart';
+import 'mapper/post_mapper.dart';
+import '../domain/repository/post_repository.dart';
 
 class PostRepositoryImpl implements PostRepository {
   final PostRemoteDs _remote;
