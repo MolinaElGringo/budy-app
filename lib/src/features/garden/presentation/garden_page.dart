@@ -4,6 +4,7 @@
 // Date:        31.08.2025
 // -----------------------------------------------------------------------------------------
 
+import 'package:application/src/features/garden/presentation/add_plant_page.dart';
 import 'package:flutter/material.dart';
 
 import 'package:application/src/app/app_config.dart';
@@ -95,6 +96,25 @@ class _GardenPageState extends State<GardenPage> {
                     onPressed: _retry,
                     tooltip: 'Refresh',
                     icon: const Icon(Icons.refresh),
+                  ),
+                  IconButton(
+                    onPressed: () async {
+                      // Navigate to AddPlantPage and wait for result
+                      final added = await Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => AddPlantPage(
+                            repo: _repo, // pass the repository
+                          ),
+                        ),
+                      );
+
+                      // If a plant was added, refresh the list
+                      if (added == true) {
+                        _retry();
+                      }
+                    },
+                    tooltip: 'Add Plant',
+                    icon: const Icon(Icons.add),
                   ),
                 ],
               ),
