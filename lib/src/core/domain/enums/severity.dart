@@ -6,3 +6,16 @@
 
 
 enum Severity { low, medium, high }
+
+Severity parseSeverity(String value) {
+  switch (value.toLowerCase()) {
+    case 'low':
+      return Severity.low;
+    case 'medium':
+      return Severity.medium;
+    case 'high':
+      return Severity.high;
+    default:
+      return Severity.low; // fallback
+  }
+}

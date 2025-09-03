@@ -15,6 +15,8 @@ import 'package:application/src/features/garden/domain/repository/plant_reposito
 import 'package:application/src/features/garden/data/remote/dto/plant_dto.dart';
 import 'package:application/src/features/garden/data/remote/plant_remote_ds.dart';
 
+import '../../../core/domain/entities/alarm.dart';
+
 
 class PlantRepositoryImpl implements PlantRepository {
   PlantRepositoryImpl(this._remote);
@@ -61,21 +63,7 @@ class PlantRepositoryImpl implements PlantRepository {
     }
 
 // Map alarms
-    final alarms = dto.activeAlarms.map((a) {
-      final history = (a['history'] as List?)
-          ?.map((h) => DateTime.parse(h['timestamp']))
-          .toList() ??
-          [];
-      return Alarm(
-        id: a['id'],
-        name: a['name'],
-        value: (a['value'] as num).toDouble(),
-        metricType: a['metric']?['metric_type'] ?? '',
-        alarmType: a['alarm_type'] ?? '',
-        severity: a['severity'] ?? '',
-        history: history,
-      );
-    }).toList();
+    final alarms = dto.alarms.map((a) => Alarm.fromApi(a)).toList();
 
 // Build detail entity
     return PlantDetail(
@@ -90,4 +78,15 @@ class PlantRepositoryImpl implements PlantRepository {
       activeAlarms: alarms,
     );
   }
+
+
+  @override
+  Future<Alarm> updateAlarmActivity(int alarmId, bool active) async {
+    final updatedJson = await (_remote as PlantRemoteDataSource)
+        .updateAlarmActivity(alarmId, active);
+
+    return Alarm.fromApi(updatedJson);
+  }
+
+
 }

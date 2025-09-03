@@ -22,8 +22,14 @@ class PlantRemoteDataSource {
 
   Future<PlantDetailDto> fetchPlantDetail(String plantId) async {
     final obj = await _api.getJsonP('/plant/$plantId');
-    print(obj);
     return PlantDetailDto.fromJson(obj as Map<String, dynamic>);
   }
+
+  Future<Map<String, dynamic>> updateAlarmActivity(int alarmId, bool active) async {
+    final res = await _api.postJsonP("alarm/$alarmId/updateActivity", {'active': active});
+    return res;
+
+  }
+
 }
 

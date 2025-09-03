@@ -4,6 +4,7 @@
 // Date:        02.09.2025
 // -----------------------------------------------------------------------------------------
 
+import 'package:application/src/core/domain/entities/alarm.dart';
 import 'package:application/src/core/domain/entities/plant.dart';
 import 'package:application/src/core/domain/entities/plant_snapshot.dart';
 
@@ -27,22 +28,3 @@ class TimeSeriesPoint {
   TimeSeriesPoint({required this.timestamp, required this.value});
 }
 
-class Alarm {
-  final int id;
-  final String name;
-  final double value;
-  final String metricType;
-  final String alarmType;
-  final String severity;
-  final List<DateTime> history;
-
-  Alarm({
-    required this.id,
-    required this.name,
-    required this.value,
-    required this.metricType,
-    required this.alarmType,
-    required this.severity,
-    required this.history,
-  });
-}

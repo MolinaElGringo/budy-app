@@ -6,6 +6,9 @@
 
 import 'package:application/src/core/domain/entities/plant.dart';
 import 'package:application/src/core/domain/entities/plant_detail.dart';
+import 'package:application/src/core/domain/enums/alarm_type.dart';
+import 'package:application/src/features/garden/widgets/plant_photo.dart';
+
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 
@@ -13,7 +16,6 @@ import 'package:application/src/app/app_config.dart';
 import 'package:application/src/core/network/api_client.dart';
 import 'package:application/src/core/auth/token_store.dart';
 
-import 'package:application/src/core/domain/entities/plant_with_snapshot.dart';
 import 'package:application/src/features/garden/domain/repository/plant_repository.dart';
 import 'package:application/src/features/garden/data/remote/plant_remote_ds.dart';
 import 'package:application/src/features/garden/data/plant_repository_impl.dart';
@@ -92,15 +94,12 @@ class _PlantPageState extends State<PlantPage> {
                 Center(
                   child: Column(
                     children: [
-                      CircleAvatar(
-                        radius: 48,
-                        backgroundImage:
-                        detail.plant.imageBytes != null
-                            ? MemoryImage(detail.plant.imageBytes!)
-                            : null,
-                        child: detail.plant.imageBytes == null
-                            ? Icon(Icons.spa, size: 48)
-                            : null,
+                      FractionallySizedBox(
+                        widthFactor: 0.4,
+                        child: PlantPhoto(
+                          imageBytes: detail.plant.imageBytes,
+                          borderRadius: 16,
+                        ),
                       ),
                       const SizedBox(height: 12),
                       Text(detail.plant.name,
@@ -133,22 +132,56 @@ class _PlantPageState extends State<PlantPage> {
                 const SizedBox(height: 24),
 
                 // --- Charts ---
-                Text("Temperature Trend", style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 8),
-                SizedBox(height: 200, child: LineChartWidget(points: detail.statistics['temperature'] ?? [])),
-                const SizedBox(height: 24),
-                Text("Humidity Trend", style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 8),
-                SizedBox(height: 200, child: LineChartWidget(points: detail.statistics['humidity'] ?? [])),
+                if ((detail.statistics['temperature'] ?? []).isNotEmpty) ...[
+                  Text("Temperature Trend", style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 200,
+                    child: LineChartWidget(points: detail.statistics['temperature']!),
+                  ),
+                  const SizedBox(height: 24),
+                ],
+
+                if ((detail.statistics['humidity'] ?? []).isNotEmpty) ...[
+                  Text("Humidity Trend", style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 200,
+                    child: LineChartWidget(points: detail.statistics['humidity']!),
+                  ),
+                ],
+
 
                 const SizedBox(height: 24),
-                Text("Active Alarms", style: Theme.of(context).textTheme.titleMedium),
-                ...detail.activeAlarms.map((a) => ListTile(
-                  leading: Icon(Icons.warning, color: Colors.redAccent),
-                  title: Text(a.name),
-                  subtitle: Text(
-                      "${a.alarmType} ${a.value} ${a.metricType.toUpperCase()} - ${a.severity}"),
+                Text("Alarms", style: Theme.of(context).textTheme.titleMedium),
+                ...detail.activeAlarms.map((alarm) => SwitchListTile(
+                  value: alarm.active,
+                  title: Text(alarm.name),
+                  subtitle: Text("${alarm.type.symbol} ${alarm.value} ${alarm.unit} - ${alarm.severity.name}"),
+                  secondary: const Icon(Icons.warning, color: Colors.redAccent),
+                  onChanged: (val) async {
+                    setState(() {
+                      alarm.active = val; // optimistic UI update
+                    });
+
+                    try {
+                      // Call repository to update backend
+                      final updated = await _repo.updateAlarmActivity(int.parse(alarm.id), val);
+
+                      // Update UI with server-confirmed state
+                      setState(() {
+                        alarm.active = updated.active;
+                      });
+                    } catch (e) {
+                      // rollback on failure
+                      setState(() => alarm.active = !val);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text("Failed to update alarm: $e")),
+                      );
+                    }
+                  },
                 )),
+
               ],
             ),
           );
