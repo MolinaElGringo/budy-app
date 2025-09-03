@@ -1,7 +1,7 @@
 // @author:     Sebastian Diaz
 // Purpose:     Alerts tab (alarm incidents) with paging + actions.
 // Comments:    Each card shows alarm info, plant name, and action buttons.
-// Date:        03.09.2025
+// Date:        04.09.2025
 // -----------------------------------------------------------------------------------------
 
 import 'package:flutter/material.dart';
@@ -26,9 +26,13 @@ class _AlertsTabState extends ConsumerState<AlertsTab> {
     ref.invalidate(unreadAlertsCountProvider);
   }
 
-  Future<void> _markRead(int id) async {
+  Future<void> _toggleSeen(int id, bool currentlySeen) async {
     final repo = ref.read(incidentRepositoryProvider);
-    await repo.markRead(id);
+    if (currentlySeen) {
+      await repo.markUnseen(id);
+    } else {
+      await repo.markSeen(id);
+    }
     ref.invalidate(alertsPageProvider(_page));
     ref.invalidate(unreadAlertsCountProvider);
   }
@@ -76,7 +80,7 @@ class _AlertsTabState extends ConsumerState<AlertsTab> {
                 severity: a.severity,
                 date: a.timestamp,
                 plantName: a.plantName ?? 'Unknown plant',
-                onSeen: () => _markRead(a.id),
+                onSeen: () => _toggleSeen(a.id, a.seen),
                 onDelete: () => _delete(a.id),
                 onOpen: () => _openPlant(a.plantId),
               );

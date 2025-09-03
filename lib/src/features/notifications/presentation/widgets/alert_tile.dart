@@ -1,7 +1,7 @@
 // @author:     Sebastian Diaz
 // Purpose:     Card for an alert incident.
 // Comments:    Card background color depends on severity (red/orange/green).
-// Date:        03.09.2025
+// Date:        04.09.2025
 // -----------------------------------------------------------------------------------------
 
 import 'package:flutter/material.dart';
@@ -50,19 +50,28 @@ class AlertTile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text("Alarm name: $alarmName", style: t.titleMedium?.copyWith(color: colors.fg)),
-            Text("Severity: ${severity.toUpperCase()}", style: t.bodySmall?.copyWith(color: colors.fg)),
-            if (dateStr.isNotEmpty) Text("Date: $dateStr", style: t.bodySmall?.copyWith(color: colors.fg)),
+            Text("Alarm name: $alarmName",
+                style: t.titleMedium?.copyWith(color: colors.fg)),
+            Text("Severity: ${severity.toUpperCase()}",
+                style: t.bodySmall?.copyWith(color: colors.fg)),
+            if (dateStr.isNotEmpty)
+              Text("Date: $dateStr", style: t.bodySmall?.copyWith(color: colors.fg)),
             const Divider(),
-            Text("Plant name: $plantName", style: t.bodyMedium?.copyWith(color: colors.fg)),
+            Text("Plant name: $plantName",
+                style: t.bodyMedium?.copyWith(color: colors.fg)),
             const SizedBox(height: 12),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 TextButton.icon(
                   onPressed: onSeen,
-                  icon: Icon(seen ? Icons.check_box : Icons.check_box_outline_blank, color: colors.fg),
-                  label: const Text("Seen"),
+                  icon: Icon(
+                    seen
+                        ? Icons.check_box
+                        : Icons.check_box_outline_blank,
+                    color: colors.fg,
+                  ),
+                  label: Text(seen ? "Unsee" : "Seen"),
                 ),
                 const SizedBox(width: 8),
                 TextButton.icon(
@@ -87,13 +96,29 @@ class AlertTile extends StatelessWidget {
   _Colors _severityColors(String sev) {
     switch (sev.toLowerCase()) {
       case 'high':
-        return _Colors(bg: Colors.red.shade100, border: Colors.red, fg: Colors.red.shade900);
+        return _Colors(
+          bg: Colors.red.shade100,
+          border: Colors.red,
+          fg: Colors.red.shade900,
+        );
       case 'medium':
-        return _Colors(bg: Colors.orange.shade100, border: Colors.orange, fg: Colors.orange.shade900);
+        return _Colors(
+          bg: Colors.orange.shade100,
+          border: Colors.orange,
+          fg: Colors.orange.shade900,
+        );
       case 'low':
-        return _Colors(bg: Colors.green.shade100, border: Colors.green, fg: Colors.green.shade900);
+        return _Colors(
+          bg: Colors.green.shade100,
+          border: Colors.green,
+          fg: Colors.green.shade900,
+        );
       default:
-        return _Colors(bg: Colors.grey.shade200, border: Colors.grey, fg: Colors.black87);
+        return _Colors(
+          bg: Colors.grey.shade200,
+          border: Colors.grey,
+          fg: Colors.black87,
+        );
     }
   }
 }
