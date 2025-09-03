@@ -15,12 +15,8 @@ class AppRoutes {
   static const String login = '/login';
   static const String signup = '/signup';
   static const String plantState = '/plantState';
-  static const String messages = '/messages';
-  static const String alerts = '/incident';
+  static const String notifications = '/notifications';
   static const String settings = '/settings';
+  static const String postEdit = '/postEdit';
 
-// --- Reserved or future routes ---
-// static const String profile = '/profile';
-// static const String onboarding = '/onboarding';
-// static const String help = '/help';
 }

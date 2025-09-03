@@ -14,7 +14,7 @@ import '../../widgets/bottom_nav.dart';
 import '../../../app/navigation/routes.dart'; // AppRoutes
 import '../../../features/garden/presentation/garden_page.dart';
 import '../../../features/community/presentation/community_page.dart';
-import '../../../features/incident/presentation/incidents_page.dart';
+import '../../../features/notifications/presentation/notifications_page.dart';
 import '../../../features/settings/presentation/settings_page.dart';
 
 class ShellScaffold extends ConsumerStatefulWidget {
@@ -69,7 +69,7 @@ class _ShellScaffoldState extends ConsumerState<ShellScaffold> {
                 appName: widget.title ?? "Budy",
                 onAvatarTap: () {},
                 onNotificationsTap: () {
-                  _contentNavKey.currentState?.pushNamed(AppRoutes.alerts);
+                  _contentNavKey.currentState?.pushNamed(AppRoutes.notifications);
                 },
                 onSettingsTap: () {
                   _contentNavKey.currentState?.pushNamed(AppRoutes.settings);
@@ -91,9 +91,9 @@ class _ShellScaffoldState extends ConsumerState<ShellScaffold> {
                             child: widget.child,
                           ),
                         );
-                      case AppRoutes.alerts:
+                      case AppRoutes.notifications:
                         return MaterialPageRoute(
-                          builder: (_) => const IncidentsPage(),
+                          builder: (_) => const NotificationsPage(),
                           settings: settings,
                         );
                       case AppRoutes.settings:

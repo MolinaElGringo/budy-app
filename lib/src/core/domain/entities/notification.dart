@@ -1,5 +1,5 @@
 // @author:     Sebastian Diaz
-// Purpose:     represents a notification for a user about a comment.
+// Purpose:     represents a notifications for a user about a comment.
 // Comments:    -
 // Date:        27.08.2025
 // -----------------------------------------------------------------------------------------

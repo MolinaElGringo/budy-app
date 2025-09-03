@@ -1,5 +1,5 @@
 // @author:     Sebastian Diaz
-// Purpose:     represents the route module for the notification feature.
+// Purpose:     represents the route module for the notifications feature.
 // Comments:    -
 // Date:        27.08.2025
 // -----------------------------------------------------------------------------------------
@@ -11,6 +11,6 @@ import 'presentation/notifications_page.dart';
 class NotificationsRoutes implements RouteModule {
   @override
   RouteBuilderMap get routes => {
-    AppRoutes.messages: (_) => const NotificationsPage(),
+    AppRoutes.notifications: (_) => const NotificationsPage(),
   };
 }
