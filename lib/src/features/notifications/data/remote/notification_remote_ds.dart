@@ -1,7 +1,7 @@
 // @author:     Sebastian Diaz
 // Purpose:     Remote data source for comment notifications (Messages tab).
-// Comments:    Endpoints: /user/notif + /user/notif/{id} for mark/delete.
-// Date:        03.09.2025
+// Comments:    Ensures NotificationItemDto.id = notification.id (not comment.id).
+// Date:        04.09.2025
 // -----------------------------------------------------------------------------------------
 
 import 'package:application/src/core/network/api_client.dart';
@@ -16,8 +16,12 @@ class NotificationRemoteDs {
     return NotificationPageDto.fromJson(map);
   }
 
-  Future<void> markRead(int id) async {
+  Future<void> markSeen(int id) async {
     if (id >= 0) await _api.postJsonP('/user/notif/$id', const {});
+  }
+
+  Future<void> markUnseen(int id) async {
+    if (id >= 0) await _api.postJsonP('/user/notif/$id/unseen', const {});
   }
 
   Future<void> deleteOne(int id) async {
@@ -62,10 +66,12 @@ class NotificationPageDto {
     return NotificationPageDto(
       page: _asInt(json['page'], 1),
       numberPerPage: _asInt(json['numberPerPage'] ?? json['pageSize'], 10),
-      totalNotifications: _asInt(json['totalNotifications'] ?? json['total'], list.length),
+      totalNotifications:
+      _asInt(json['totalNotifications'] ?? json['total'], list.length),
       items: list
           .whereType<Map>()
-          .map((e) => NotificationItemDto.fromJson(Map<String, dynamic>.from(e)))
+          .map((e) =>
+          NotificationItemDto.fromJson(Map<String, dynamic>.from(e)))
           .toList(growable: false),
     );
   }
@@ -87,12 +93,13 @@ class NotificationItemDto {
   });
 
   factory NotificationItemDto.fromJson(Map<String, dynamic> json) {
-    final cu = Map<String, dynamic>.from((json['commentingUser'] ?? json['user'] ?? const {}) as Map);
+    final cu = Map<String, dynamic>.from(
+        (json['commentingUser'] ?? json['user'] ?? const {}) as Map);
     final p = Map<String, dynamic>.from((json['post'] ?? const {}) as Map);
     final c = Map<String, dynamic>.from((json['comment'] ?? const {}) as Map);
 
     return NotificationItemDto(
-      id: _asInt(json['id'], -1), // may be missing; fallback -1
+      id: _asInt(json['id'], -1),
       seen: (json['seen'] == true) || (json['read'] == true),
       commentingUser: NotifUserDto.fromJson(cu),
       post: NotifPostDto.fromJson(p),
@@ -109,7 +116,9 @@ class NotifUserDto {
   const NotifUserDto({required this.id, required this.username, this.picture});
 
   factory NotifUserDto.fromJson(Map<String, dynamic> json) {
-    final rawPic = (json['profile_picture'] ?? json['picture'] ?? json['avatar'] ?? '').toString();
+    final rawPic =
+    (json['profile_picture'] ?? json['picture'] ?? json['avatar'] ?? '')
+        .toString();
     final pic = rawPic.isEmpty || rawPic == 'placeholder' ? null : rawPic;
     final name = (json['username'] ?? json['name'] ?? '').toString();
     return NotifUserDto(
@@ -131,7 +140,9 @@ class NotifPostDto {
     final t = json['title']?.toString().trim();
     final title = (t == null || t.isEmpty) ? null : t;
     final puAny = json['postUser'];
-    final pu = (puAny is Map) ? NotifUserDto.fromJson(Map<String, dynamic>.from(puAny)) : null;
+    final pu = (puAny is Map)
+        ? NotifUserDto.fromJson(Map<String, dynamic>.from(puAny))
+        : null;
     return NotifPostDto(
       id: _asInt(json['id'], -1),
       title: title,
@@ -145,14 +156,16 @@ class NotifCommentDto {
   final String text;
   final DateTime? timestamp;
 
-  const NotifCommentDto({required this.id, required this.text, this.timestamp});
+  const NotifCommentDto(
+      {required this.id, required this.text, this.timestamp});
 
   factory NotifCommentDto.fromJson(Map<String, dynamic> json) {
     final ts = json['timestamp'] ?? json['created_at'] ?? json['date'];
     DateTime? dt;
     if (ts is String) dt = DateTime.tryParse(ts);
     if (ts is num) dt = DateTime.fromMillisecondsSinceEpoch(ts.toInt());
-    final content = (json['text'] ?? json['content'] ?? json['message'] ?? '').toString();
+    final content =
+    (json['text'] ?? json['content'] ?? json['message'] ?? '').toString();
     return NotifCommentDto(
       id: _asInt(json['id'], -1),
       text: content,

@@ -1,7 +1,7 @@
 // @author:     Sebastian Diaz
 // Purpose:     Remote data source for alarm incidents (Alerts tab).
-// Comments:    Endpoints: /user/incident + /user/incident/{id} for mark/delete.
-// Date:        03.09.2025
+// Comments:    Ensures IncidentItemDto.id = incident.id (not alarm.id).
+// Date:        04.09.2025
 // -----------------------------------------------------------------------------------------
 
 import 'package:application/src/core/network/api_client.dart';
@@ -16,8 +16,12 @@ class IncidentRemoteDs {
     return IncidentPageDto.fromJson(map);
   }
 
-  Future<void> markRead(int id) async {
-    if (id >= 0) await _api.postJsonP('/user/incident/$id', const {});
+  Future<void> markSeen(int id) async {
+    if (id >= 0) await _api.postJsonP('/user/incident/$id/seen', const {});
+  }
+
+  Future<void> markUnseen(int id) async {
+    if (id >= 0) await _api.postJsonP('/user/incident/$id/unseen', const {});
   }
 
   Future<void> deleteOne(int id) async {
@@ -62,7 +66,8 @@ class IncidentPageDto {
     return IncidentPageDto(
       page: _asInt(json['page'], 1),
       numberPerPage: _asInt(json['numberPerPage'] ?? json['pageSize'], 10),
-      totalIncidents: _asInt(json['totalIncidents'] ?? json['total'] ?? json['count'], list.length),
+      totalIncidents:
+      _asInt(json['totalIncidents'] ?? json['total'] ?? json['count'], list.length),
       items: list
           .whereType<Map>()
           .map((e) {
@@ -72,7 +77,6 @@ class IncidentPageDto {
           .toList(growable: false),
     );
   }
-
 }
 
 class IncidentItemDto {
@@ -95,7 +99,8 @@ class IncidentItemDto {
     if (ts is num) dt = DateTime.fromMillisecondsSinceEpoch(ts.toInt());
 
     final alarmAny = json['alarm'] ?? const {};
-    final alarmMap = (alarmAny is Map) ? Map<String, dynamic>.from(alarmAny) : <String, dynamic>{};
+    final alarmMap =
+    (alarmAny is Map) ? Map<String, dynamic>.from(alarmAny) : <String, dynamic>{};
 
     return IncidentItemDto(
       id: _asInt(json['id'], -1),
@@ -114,7 +119,7 @@ class AlarmLiteDto {
   final String? alarmType;
   final bool active;
   final String? plantId;
-  final String? plantName;     // <-- NEW
+  final String? plantName;
   final MetricDto? metric;
 
   const AlarmLiteDto({
@@ -131,7 +136,9 @@ class AlarmLiteDto {
 
   factory AlarmLiteDto.fromJson(Map<String, dynamic> json) {
     final metricAny = json['metric'];
-    final metric = (metricAny is Map) ? MetricDto.fromJson(Map<String, dynamic>.from(metricAny)) : null;
+    final metric = (metricAny is Map)
+        ? MetricDto.fromJson(Map<String, dynamic>.from(metricAny))
+        : null;
 
     return AlarmLiteDto(
       id: _asInt(json['id'], -1),
@@ -141,7 +148,7 @@ class AlarmLiteDto {
       alarmType: (json['alarmType'] ?? json['type'] ?? '').toString(),
       active: json['active'] == true,
       plantId: json['plant_id']?.toString() ?? json['plantId']?.toString(),
-      plantName: json['plant_name']?.toString(),   // <-- parsed from API
+      plantName: json['plant_name']?.toString(),
       metric: metric,
     );
   }
@@ -157,7 +164,9 @@ class MetricDto {
   factory MetricDto.fromJson(Map<String, dynamic> json) {
     return MetricDto(
       id: _asInt(json['id'], -1),
-      unit: (json['unit'] ?? '').toString().trim().isEmpty ? null : (json['unit'] as String),
+      unit: (json['unit'] ?? '').toString().trim().isEmpty
+          ? null
+          : (json['unit'] as String),
       metricType: (json['metric_type'] ?? json['type'])?.toString(),
     );
   }

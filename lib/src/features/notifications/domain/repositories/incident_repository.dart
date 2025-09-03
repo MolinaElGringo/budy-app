@@ -1,7 +1,7 @@
 // @author:     Sebastian Diaz
 // Purpose:     Repository contract + VM for Alerts (alarm incidents).
-// Comments:    Added plantName for display in UI.
-// Date:        03.09.2025
+// Comments:   Includes markSeen/markUnseen.
+// Date:       04.09.2025
 // -----------------------------------------------------------------------------------------
 
 import 'package:application/src/core/domain/entities/page_result.dart';
@@ -15,7 +15,7 @@ class AlertIncidentVm {
   // Alarm context:
   final int alarmId;
   final String? plantId;
-  final String? plantName;      // <-- NEW
+  final String? plantName;
   final String severity;
   final String title;
   final String subtitle;
@@ -27,7 +27,7 @@ class AlertIncidentVm {
     required this.timestamp,
     required this.alarmId,
     required this.plantId,
-    required this.plantName,   // <-- NEW
+    required this.plantName,
     required this.severity,
     required this.title,
     required this.subtitle,
@@ -37,7 +37,8 @@ class AlertIncidentVm {
 
 abstract class IncidentRepository {
   Future<PageResult<AlertIncidentVm>> fetchPage({required int page});
-  Future<void> markRead(int incidentId);
+  Future<void> markSeen(int incidentId);
+  Future<void> markUnseen(int incidentId);
   Future<void> deleteOne(int incidentId);
   Future<int> countAll();
   Future<int> countUnread();

@@ -1,7 +1,7 @@
 // @author:     Sebastian Diaz
 // Purpose:     Messages tab displaying notifications for post comments.
 // Comments:    Each card shows post info, comment bubble, and action buttons.
-// Date:        03.09.2025
+// Date:        04.09.2025
 // -----------------------------------------------------------------------------------------
 
 import 'package:flutter/material.dart';
@@ -26,9 +26,13 @@ class _MessagesTabState extends ConsumerState<MessagesTab> {
     ref.invalidate(unreadMessagesCountProvider);
   }
 
-  Future<void> _markRead(int id) async {
+  Future<void> _toggleSeen(int id, bool currentlySeen) async {
     final repo = ref.read(notificationRepositoryProvider);
-    await repo.markRead(id);
+    if (currentlySeen) {
+      await repo.markUnseen(id);
+    } else {
+      await repo.markSeen(id);
+    }
     ref.invalidate(messagesPageProvider(_page));
     ref.invalidate(unreadMessagesCountProvider);
   }
@@ -76,7 +80,7 @@ class _MessagesTabState extends ConsumerState<MessagesTab> {
                 commenterName: m.commenterName,
                 commenterPicture: m.commenterPicture,
                 commentText: m.commentText,
-                onSeen: () => _markRead(m.id),
+                onSeen: () => _toggleSeen(m.id, m.seen),
                 onDelete: () => _delete(m.id),
                 onOpen: () => _openPost(m.postId),
               );
@@ -99,7 +103,11 @@ class _ErrorState extends StatelessWidget {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         const Text('Failed to load notifications.'),
         const SizedBox(height: 8),
-        OutlinedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: const Text('Retry')),
+        OutlinedButton.icon(
+          onPressed: onRetry,
+          icon: const Icon(Icons.refresh),
+          label: const Text('Retry'),
+        ),
       ]),
     );
   }
@@ -122,7 +130,11 @@ class _EmptyState extends StatelessWidget {
         Text(message, style: t.bodyMedium, textAlign: TextAlign.center),
         const SizedBox(height: 16),
         if (onRetry != null)
-          OutlinedButton.icon(onPressed: onRetry!, icon: const Icon(Icons.refresh), label: const Text('Refresh')),
+          OutlinedButton.icon(
+            onPressed: onRetry!,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Refresh'),
+          ),
       ],
     );
   }

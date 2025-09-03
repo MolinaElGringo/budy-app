@@ -1,7 +1,7 @@
 // @author:     Sebastian Diaz
 // Purpose:     Maps NotificationRemoteDs DTOs -> MessageNotifVm page result.
-// Comments:    Small, defensive mapping. Keeps UI free from DTO shapes.
-// Date:        03.09.2025
+// Comments:   Exposes markSeen / markUnseen instead of markRead.
+// Date:       04.09.2025
 // -----------------------------------------------------------------------------------------
 
 import 'package:application/src/core/domain/entities/page_result.dart';
@@ -44,10 +44,16 @@ class NotificationRepositoryImpl implements NotificationRepository {
   }
 
   @override
-  Future<void> markRead(int notificationId) => _remote.markRead(notificationId);
+  Future<void> markSeen(int notificationId) =>
+      _remote.markSeen(notificationId);
 
   @override
-  Future<void> deleteOne(int notificationId) => _remote.deleteOne(notificationId);
+  Future<void> markUnseen(int notificationId) =>
+      _remote.markUnseen(notificationId);
+
+  @override
+  Future<void> deleteOne(int notificationId) =>
+      _remote.deleteOne(notificationId);
 
   @override
   Future<int> countAll() => _remote.countAll();

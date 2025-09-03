@@ -1,7 +1,7 @@
 // @author:     Sebastian Diaz
 // Purpose:     Card for a comment notification.
 // Comments:    Displays post info on top, comment bubble below, and action buttons.
-// Date:        03.09.2025
+// Date:        04.09.2025
 // -----------------------------------------------------------------------------------------
 
 import 'dart:convert';
@@ -55,7 +55,8 @@ class MessageTile extends StatelessWidget {
           children: [
             Text("Post title: $postTitle", style: t.titleMedium),
             Text("Post made by $postCreator", style: t.bodySmall),
-            if (dateStr.isNotEmpty) Text("Date: $dateStr", style: t.bodySmall),
+            if (dateStr.isNotEmpty)
+              Text("Date: $dateStr", style: t.bodySmall),
             const Divider(),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,7 +67,10 @@ class MessageTile extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(commenterName, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+                      Text(
+                        commenterName.isEmpty ? "Unknown user" : commenterName,
+                        style: t.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                      ),
                       Text("Comment: $commentText", style: t.bodyMedium),
                     ],
                   ),
@@ -79,8 +83,10 @@ class MessageTile extends StatelessWidget {
               children: [
                 TextButton.icon(
                   onPressed: onSeen,
-                  icon: Icon(seen ? Icons.check_box : Icons.check_box_outline_blank),
-                  label: const Text("Seen"),
+                  icon: Icon(
+                    seen ? Icons.check_box : Icons.check_box_outline_blank,
+                  ),
+                  label: Text(seen ? "Unsee" : "Seen"),
                 ),
                 const SizedBox(width: 8),
                 TextButton.icon(
@@ -140,9 +146,22 @@ class MessageTile extends StatelessWidget {
   }
 
   String _initials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+'));
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return '?';
+
+    final parts = trimmed.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+
     if (parts.isEmpty) return '?';
-    if (parts.length == 1) return parts.first.characters.first.toUpperCase();
-    return (parts.first.characters.first + parts.last.characters.first).toUpperCase();
+    if (parts.length == 1) {
+      final chars = parts.first.characters;
+      return chars.isEmpty ? '?' : chars.first.toUpperCase();
+    }
+
+    final firstChars = parts.first.characters;
+    final lastChars = parts.last.characters;
+    final first = firstChars.isEmpty ? '' : firstChars.first;
+    final last = lastChars.isEmpty ? '' : lastChars.first;
+    final combined = (first + last).isEmpty ? '?' : (first + last).toUpperCase();
+    return combined;
   }
 }

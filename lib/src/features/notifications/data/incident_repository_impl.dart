@@ -1,7 +1,7 @@
 // @author:     Sebastian Diaz
 // Purpose:     Maps IncidentRemoteDs DTOs -> AlertIncidentVm page result.
-// Comments:    Now includes plantName from alarm if available.
-// Date:        03.09.2025
+// Comments:   Exposes markSeen / markUnseen instead of markRead.
+// Date:       04.09.2025
 // -----------------------------------------------------------------------------------------
 
 import 'package:application/src/core/domain/entities/page_result.dart';
@@ -49,7 +49,10 @@ class IncidentRepositoryImpl implements IncidentRepository {
   }
 
   @override
-  Future<void> markRead(int incidentId) => _remote.markRead(incidentId);
+  Future<void> markSeen(int incidentId) => _remote.markSeen(incidentId);
+
+  @override
+  Future<void> markUnseen(int incidentId) => _remote.markUnseen(incidentId);
 
   @override
   Future<void> deleteOne(int incidentId) => _remote.deleteOne(incidentId);
