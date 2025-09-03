@@ -19,8 +19,7 @@ import 'package:application/src/app/app_providers.dart';
 import 'package:application/src/features/auth/auth_route_module.dart';
 import 'package:application/src/features/garden/garden_route_module.dart';
 import 'package:application/src/features/community/community_route_module.dart';
-import 'package:application/src/features/messages/messages_route_module.dart';
-import 'package:application/src/features/incident/incidents_route_module.dart';
+import 'package:application/src/features/notifications/notifications_route_module.dart';
 import 'package:application/src/features/settings/settings_route_module.dart';
 import 'package:application/src/core/network/api_client_extensions.dart';
 
@@ -59,8 +58,7 @@ class MyApp extends ConsumerWidget {
         AuthRoutes(),
         GardenRoutes(),
         CommunityRoutes(),
-        MessagesRoutes(),
-        IncidentsRoutes(),
+        NotificationsRoutes(),
         SettingsRoutes(),
       ],
     );

@@ -6,20 +6,45 @@
 
 import 'dart:ui';
 
+import 'package:application/src/core/domain/entities/comment.dart';
+import 'package:application/src/core/domain/entities/user.dart';
+
 class Post {
-  final String id;
-  final String userId;
-  final String plantId;
-  final String name;
-  final Image? image;
-  final DateTime createdAt;
+  final int id;
+  final String? title;         // detail has optional "title"
+  final String name;           // text content (API: "content"/"caption")
+  final String? image;         // http(s) or base64; null if placeholder
+  final User user;
+  final DateTime? timestamp;   // list response only
+  final List<Comment> comments;
 
   const Post({
     required this.id,
-    required this.userId,
-    required this.plantId,
     required this.name,
+    required this.user,
+    this.title,
     this.image,
-    required this.createdAt,
+    this.timestamp,
+    this.comments = const [],
   });
+
+  Post copyWith({
+    int? id,
+    String? title,
+    String? name,
+    String? image,
+    User? user,
+    DateTime? timestamp,
+    List<Comment>? comments,
+  }) {
+    return Post(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      name: name ?? this.name,
+      image: image ?? this.image,
+      user: user ?? this.user,
+      timestamp: timestamp ?? this.timestamp,
+      comments: comments ?? this.comments,
+    );
+  }
 }
