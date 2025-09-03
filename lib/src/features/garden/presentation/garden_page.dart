@@ -16,6 +16,9 @@ import 'package:application/src/features/garden/data/remote/plant_remote_ds.dart
 import 'package:application/src/features/garden/data/plant_repository_impl.dart';
 import 'package:application/src/features/garden/widgets/plant_tile.dart';
 
+import 'package:application/src/features/garden/presentation/plant_page.dart';
+
+
 class GardenPage extends StatefulWidget {
   const GardenPage({super.key});
 
@@ -132,7 +135,17 @@ class _GardenPageState extends State<GardenPage> {
                     final item = items[i];
                     return Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: PlantTile(item: item),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => PlantPage(plantId: item.plant.id),
+                            ),
+                          );
+                        },
+                        child: PlantTile(item: item),
+                      ),
                     );
                   },
                   childCount: items.length * 2 - 1,
