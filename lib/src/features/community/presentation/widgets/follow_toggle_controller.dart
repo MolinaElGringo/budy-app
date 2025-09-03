@@ -1,27 +1,28 @@
-// @author:     Sebastian Diaz
-// @purpose:    State management for Follow/Unfollow toggle by username.
-// @comments:   Works directly with Swagger endpoints using {username}.
-// @date:       03.09.2025
+// author:     Sebastian Diaz
+// purpose:    State management for Follow/Unfollow toggle by username.
+// comments:   Adds `toggling` guard, reconciles state after errors.
+// date:       04.09.2025
 // -----------------------------------------------------------------------------------------
 
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:application/src/features/community/data/remote/follow_remote_ds.dart';
-
 import '../community_providers.dart';
 
 // ---- STATE -------------------------------------------------------------------
 
 class FollowToggleState {
-  final String query;         // username typed
-  final bool checking;        // currently checking server
-  final bool exists;          // username resolved successfully
-  final bool? isFollowing;    // true/false/null
-  final Object? error;
+  final String query;         // typed username
+  final bool checking;        // querying server for status
+  final bool toggling;        // sending follow/unfollow
+  final bool exists;          // username resolved (API responded OK)
+  final bool? isFollowing;    // true = I follow them, false = I don't, null = unknown
+  final Object? error;        // last error (if any)
 
   const FollowToggleState({
     required this.query,
     required this.checking,
+    required this.toggling,
     required this.exists,
     required this.isFollowing,
     this.error,
@@ -30,6 +31,7 @@ class FollowToggleState {
   FollowToggleState copy({
     String? query,
     bool? checking,
+    bool? toggling,
     bool? exists,
     bool? isFollowing,
     Object? error = const _NoErr(),
@@ -37,6 +39,7 @@ class FollowToggleState {
     return FollowToggleState(
       query: query ?? this.query,
       checking: checking ?? this.checking,
+      toggling: toggling ?? this.toggling,
       exists: exists ?? this.exists,
       isFollowing: isFollowing ?? this.isFollowing,
       error: error is _NoErr ? this.error : error,
@@ -46,6 +49,7 @@ class FollowToggleState {
   static const empty = FollowToggleState(
     query: '',
     checking: false,
+    toggling: false,
     exists: false,
     isFollowing: null,
   );
@@ -77,6 +81,7 @@ class FollowToggleController extends StateNotifier<FollowToggleState> {
     state = state.copy(
       query: q,
       checking: false,
+      toggling: false,
       exists: false,
       isFollowing: null,
       error: null,
@@ -90,12 +95,12 @@ class FollowToggleController extends StateNotifier<FollowToggleState> {
 
     _debounce = Timer(const Duration(milliseconds: 350), () async {
       try {
-        // Check follow status directly with username
         final following = await _ds.isFollowing(trimmed);
         state = state.copy(
           checking: false,
-          exists: true, // if API replied, we consider user exists
+          exists: true,
           isFollowing: following,
+          error: null,
         );
       } catch (e) {
         state = state.copy(
@@ -111,14 +116,35 @@ class FollowToggleController extends StateNotifier<FollowToggleState> {
   /// Toggle follow/unfollow
   Future<void> toggle() async {
     final u = state.query.trim();
-    if (!state.exists || u.isEmpty) return;
+    if (state.toggling || !state.exists || u.isEmpty) return;
 
-    if (state.isFollowing == true) {
-      await _ds.unfollow(u);
-      state = state.copy(isFollowing: false);
-    } else {
-      await _ds.follow(u);
-      state = state.copy(isFollowing: true);
+    final wantUnfollow = state.isFollowing == true;
+    state = state.copy(toggling: true, error: null);
+
+    try {
+      if (wantUnfollow) {
+        await _ds.unfollow(u);
+      } else {
+        await _ds.follow(u);
+      }
+      // optimistic update
+      state = state.copy(
+        isFollowing: !wantUnfollow,
+        toggling: false,
+        error: null,
+      );
+    } catch (e) {
+      // try to reconcile with server
+      try {
+        final serverFollowing = await _ds.isFollowing(u);
+        state = state.copy(
+          isFollowing: serverFollowing,
+          toggling: false,
+          error: serverFollowing == !wantUnfollow ? null : e,
+        );
+      } catch (_) {
+        state = state.copy(toggling: false, error: e);
+      }
     }
   }
 

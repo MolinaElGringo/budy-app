@@ -1,7 +1,7 @@
-// @author:     Sebastian Diaz
-// @purpose:    Remote data source for follow/unfollow + status lookups.
-// @comments:   Matches Swagger spec: all endpoints use {username}.
-// @date:       03.09.2025
+// author:     Sebastian Diaz
+// purpose:    Remote data source for follow/unfollow + status lookups.
+// comments:   Send {} (empty JSON) on POST; never send `null`.
+// date:       04.09.2025
 // -----------------------------------------------------------------------------------------
 
 import 'package:application/src/core/network/api_client.dart';
@@ -14,28 +14,29 @@ class FollowRemoteDs {
   /// Check if *I* am following the given username.
   Future<bool> isFollowing(String username) async {
     final res = await _api.getJsonP('/user/following/${username.trim()}');
-    if (res['isFollowing'] is bool) {
-      return res['isFollowing'] as bool;
-    }
-    return false;
+    return res['isFollowing'] == true;
   }
 
-  /// Check if the given username follows *me*.
+  /// Check if the given username follows *me* (optional).
   Future<bool> isFollower(String username) async {
     final res = await _api.getJsonP('/user/followers/${username.trim()}');
-    if (res['isFollower'] is bool) {
-      return res['isFollower'] as bool;
-    }
-    return false;
+    return res['isFollower'] == true;
   }
 
   /// Follow a user by username.
   Future<void> follow(String username) async {
-    await _api.postJsonP('/user/add/${username.trim()}', const <String, dynamic>{});
+    // Backend parses JSON body strictly → use {} not null
+    await _api.postJsonP(
+      '/user/add/${username.trim()}',
+      const <String, dynamic>{},
+    );
   }
 
   /// Unfollow a user by username.
   Future<void> unfollow(String username) async {
-    await _api.postJsonP('/user/remove/${username.trim()}', const <String, dynamic>{});
+    await _api.postJsonP(
+      '/user/remove/${username.trim()}',
+      const <String, dynamic>{},
+    );
   }
 }

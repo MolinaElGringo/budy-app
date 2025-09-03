@@ -1,11 +1,11 @@
 // @author:     Sebastian Diaz
-// Purpose:     Minimal user DTO (detail/comments).
-// Comments:    Accepts both "username|name" and "picture|profile_picture" (also avatar[_url]).
-// Date:        01.09.2025
+// Purpose:     Minimal user DTO (used in posts and comments).
+// Comments:    Ensures id is always a String; accepts multiple backend variants.
+// Date:        04.09.2025
 // -----------------------------------------------------------------------------------------
 
 class MiniUserDto {
-  final String id;
+  final String id;          // always String for consistency
   final String username;
   final String? picture;
 
@@ -16,16 +16,19 @@ class MiniUserDto {
   });
 
   factory MiniUserDto.fromJson(Map<String, dynamic> json) {
-    // id can be num or string; sometimes "userId"
+    // id can be number or string; normalize to String
     final rawId = json['id'] ?? json['userId'] ?? '';
     final id = '$rawId';
 
-    // username may come as "username" or "name" or "display_name"
-    final username = (json['username'] ?? json['name'] ?? json['display_name'] ?? '')
+    // username variants
+    final username = (json['username'] ??
+        json['name'] ??
+        json['display_name'] ??
+        '')
         .toString()
         .trim();
 
-    // picture variants: "picture" | "profile_picture" | "avatar" | "avatar_url"
+    // picture variants
     final rp = (json['picture'] ??
         json['profile_picture'] ??
         json['avatar'] ??
@@ -38,4 +41,7 @@ class MiniUserDto {
 
     return MiniUserDto(id: id, username: username, picture: picture);
   }
+
+  /// A placeholder user when backend returns null
+  static const missing = MiniUserDto(id: '-', username: 'Missing user');
 }

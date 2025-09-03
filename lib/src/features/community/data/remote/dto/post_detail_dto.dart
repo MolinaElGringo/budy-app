@@ -1,8 +1,7 @@
 // @author:     Sebastian Diaz
 // Purpose:     DTO for one community post with comments.
-// Comments:    Matches Swagger; image can be URL, base64, or "placeholder".
-//              Adds createdAt (timestamp) for detail header.
-// Date:        01.09.2025
+// Comments:    Normalizes ids to String; supports nullable user; parses images and timestamps.
+// Date:        04.09.2025
 // -----------------------------------------------------------------------------------------
 
 import 'dart:convert';
@@ -12,14 +11,14 @@ import 'mini_user_dto.dart';
 import 'comment_dto.dart';
 
 class PostDetailDto {
-  final String id;
+  final String id;                // always String
   final String? title;
   final String content;
-  final MiniUserDto user;
-  final Uint8List? imageBytes;  // decoded base64/data:
-  final String? imageUrl;       // http(s) URL
+  final MiniUserDto? user;        // nullable if post author deleted
+  final Uint8List? imageBytes;    // decoded base64/data:
+  final String? imageUrl;         // http(s) URL
   final List<CommentDto> comments;
-  final DateTime? createdAt;    // <-- added
+  final DateTime? createdAt;
 
   const PostDetailDto({
     required this.id,
@@ -42,7 +41,6 @@ class PostDetailDto {
       if (s.startsWith('http://') || s.startsWith('https://')) {
         url = s;
       } else {
-        // accept "data:image/png;base64,...." or plain base64
         final comma = s.indexOf(',');
         final hasHeader = comma >= 0 && s.substring(0, comma).contains('base64');
         final b64 = hasHeader ? s.substring(comma + 1) : s;
@@ -54,17 +52,17 @@ class PostDetailDto {
       }
     }
 
-    // ---- User: "user" | "User"
-    final rawUserAny = json['user'] ?? json['User'] ?? const {};
-    final rawUser = (rawUserAny is Map)
-        ? Map<String, dynamic>.from(rawUserAny as Map)
-        : <String, dynamic>{};
+    // ---- User (nullable)
+    final rawUserAny = json['user'] ?? json['User'];
+    final MiniUserDto? user = (rawUserAny is Map)
+        ? MiniUserDto.fromJson(Map<String, dynamic>.from(rawUserAny))
+        : null;
 
     // ---- Title (normalize blanks to null)
     final rawTitle = json['title']?.toString();
     final title = (rawTitle != null && rawTitle.trim().isNotEmpty) ? rawTitle.trim() : null;
 
-    // ---- Content: prefer "content", fallback to "caption" | "text" | "message" | "body"
+    // ---- Content
     final content = (json['content'] ??
         json['caption'] ??
         json['text'] ??
@@ -80,7 +78,7 @@ class PostDetailDto {
         .map((e) => CommentDto.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList(growable: false);
 
-    // ---- Timestamp (createdAt) for detail header
+    // ---- Timestamp
     DateTime? createdAt;
     final t = json['timestamp'] ?? json['created_at'] ?? json['createdAt'] ?? json['date'];
     if (t is String) createdAt = DateTime.tryParse(t);
@@ -90,7 +88,7 @@ class PostDetailDto {
       id: '${json['id']}',
       title: title,
       content: content,
-      user: MiniUserDto.fromJson(rawUser),
+      user: user,
       imageBytes: bytes,
       imageUrl: url,
       comments: comments,

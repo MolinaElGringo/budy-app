@@ -1,9 +1,7 @@
 // @author:     Sebastian Diaz
 // Purpose:     Remote data source for Community feature.
-// Comments:    Compatible with your ApiClient + prefix/query helpers.
-//              Adds: fetchMyPlantsLight(), createPost(..., imageDataUrl, plantId).
-//              Backward-friendly: can still accept raw bytes if needed.
-// Date:        02.09.2025
+// Comments:    Adds updateComment() and deleteComment() for CRUD on comments.
+// Date:        03.09.2025
 // -----------------------------------------------------------------------------------------
 
 import 'dart:convert';
@@ -20,8 +18,9 @@ class PostRemoteDs {
   final ApiClient _client;
   const PostRemoteDs(this._client);
 
+  // ---------- FEED + POSTS ----------
+
   /// GET /community/posts?page=1
-  /// Swagger: page, pageSize, total_number_posts, posts[...]
   Future<FeedPageDto> fetchPage({required int page}) async {
     final map = await _client.getJsonPQ('/community/posts', query: {'page': page});
 
@@ -55,7 +54,7 @@ class PostRemoteDs {
     return PostDetailDto.fromJson(Map<String, dynamic>.from(map));
   }
 
-  /// If your backend sometimes separates comments from the detail.
+  /// GET comments (fallbacks supported)
   Future<List<CommentDto>> fetchCommentsForPost({required String postId}) async {
     List<CommentDto> _parse(dynamic res) {
       if (res is List) {
@@ -90,12 +89,13 @@ class PostRemoteDs {
     return const <CommentDto>[];
   }
 
+  // ---------- COMMENTS CRUD ----------
+
   /// POST /community/posts/{postId}/comments
-  /// body: { text, response_id? }  // response_id must be Int for backend
   Future<CommentDto> createComment({
     required String postId,
     required String text,
-    String? responseId, // often String in UI, convert to int if possible
+    String? responseId,
   }) async {
     final body = <String, dynamic>{
       'text': text,
@@ -103,24 +103,40 @@ class PostRemoteDs {
     };
 
     if (body['response_id'] == null) {
-      body.remove('response_id'); // don't send null
+      body.remove('response_id');
     }
 
     final map = await _client.postJsonP('/community/posts/$postId/comments', body);
     return CommentDto.fromJson(Map<String, dynamic>.from(map));
   }
 
-  /// POST /community/posts
-  /// body: { title?, content, image?, plant_id? }
-  /// - Prefer `imageDataUrl` if provided (already encoded).
-  /// - If `imageBytes` is provided (legacy), it will be converted to a data URL.
+  /// POST /community/posts/{postId}/comments/{commentId}
+  /// Updates one of *my* comments.
+  Future<CommentDto> updateComment({
+    required String postId,
+    required String commentId,
+    required String text,
+  }) async {
+    final body = <String, dynamic>{'text': text};
+    final map = await _client.postJsonP('/community/posts/$postId/comments/$commentId', body);
+    return CommentDto.fromJson(Map<String, dynamic>.from(map));
+  }
+
+  /// DELETE /community/posts/{postId}/comments/{commentId}
+  Future<void> deleteComment({
+    required String postId,
+    required String commentId,
+  }) async {
+    await _client.deleteJsonP('/community/posts/$postId/comments/$commentId');
+  }
+
+  // ---------- CREATE POST ----------
+
   Future<PostDetailDto> createPost({
     String? title,
     required String content,
-    // legacy path:
     Uint8List? imageBytes,
-    String? imageMimeType,   // e.g. "image/jpeg"
-    // preferred path:
+    String? imageMimeType,
     String? imageDataUrl,
     int? plantId,
   }) async {
@@ -141,7 +157,8 @@ class PostRemoteDs {
     return PostDetailDto.fromJson(Map<String, dynamic>.from(map));
   }
 
-  /// GET /plants/lightList → [{id, name}]
+  // ---------- MY PLANTS ----------
+
   Future<List<PlantRefDto>> fetchMyPlantsLight() async {
     final res = await _client.getJsonListP('/plants/lightList');
     return res
@@ -151,9 +168,10 @@ class PostRemoteDs {
   }
 }
 
-/// Simple page envelope for feed pagination.
+// ---------- Page envelope for feed ----------
+
 class FeedPageDto {
-  final int page; // 1-based
+  final int page;
   final int pageSize;
   final int totalPosts;
   final List<PostDto> items;

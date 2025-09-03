@@ -1,11 +1,12 @@
 // author:     Sebastian Diaz
 // Purpose:    Bottom sheet: post detail + comments + reply + composer.
-// Comments:   Riverpod wrapper (showPostDetail) + ReplyBar.
-// Date:       02.09.2025
+// Comments:   Preserves original API (showPostDetail(context, item)).
+//             Fetches currentUserId via AuthRepository; shows reply arrow, timestamps;
+//             edit/delete only for own comments; handles deleted/null user.
+// Date:       04.09.2025
 // -----------------------------------------------------------------------------------------
 
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -14,23 +15,36 @@ import '../../data/remote/dto/comment_dto.dart';
 import '../../data/remote/post_remote_ds.dart';
 import '../../data/mapper/post_mapper.dart';
 import '../community_providers.dart';
+import 'package:application/src/app/app_providers.dart'; // for authRepositoryProvider
 
-/// Wrapper pour être appelé depuis PostCard sans passer manuellement le DS.
+// ---- Public wrappers ---------------------------------------------------------
+
+/// Original wrapper kept intact for PostCard.
+/// It resolves the current user id via AuthRepository before opening the sheet.
 Future<void> showPostDetail(BuildContext context, PostWithAuthor item) async {
   final container = ProviderScope.containerOf(context);
+
   final ds = container.read(postRemoteDsProvider);
+  final auth = container.read(authRepositoryProvider);
+
+  // Resolve current user id (null if not logged in / token missing)
+  final me = await auth.currentUser();
+  final currentUserId = me?.id; // int?
+
   return showPostDetailSheet(
     context,
     ds: ds,
     postId: item.post.id.toString(),
+    currentUserId: currentUserId,
   );
 }
 
-/// Version autonome (si tu veux l’appeler directement).
+/// Standalone version (if you want to call it directly).
 Future<void> showPostDetailSheet(
     BuildContext context, {
       required PostRemoteDs ds,
       required String postId,
+      int? currentUserId, // optional for compatibility
     }) {
   return showModalBottomSheet(
     context: context,
@@ -40,14 +54,25 @@ Future<void> showPostDetailSheet(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
     ),
-    builder: (_) => _PostDetailSheet(ds: ds, postId: postId),
+    builder: (_) => _PostDetailSheet(
+      ds: ds,
+      postId: postId,
+      currentUserId: currentUserId,
+    ),
   );
 }
 
+// ---- Sheet -------------------------------------------------------------------
+
 class _PostDetailSheet extends StatefulWidget {
-  const _PostDetailSheet({required this.ds, required this.postId});
+  const _PostDetailSheet({
+    required this.ds,
+    required this.postId,
+    required this.currentUserId,
+  });
   final PostRemoteDs ds;
   final String postId;
+  final int? currentUserId; // nullable => edit/delete hidden if unknown
 
   @override
   State<_PostDetailSheet> createState() => _PostDetailSheetState();
@@ -116,6 +141,88 @@ class _PostDetailSheetState extends State<_PostDetailSheet> {
     }
   }
 
+  Future<void> _editComment(CommentDto c) async {
+    final ctrl = TextEditingController(text: c.content);
+    final newText = await showDialog<String>(
+      context: context,
+      useRootNavigator: true,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Edit comment'),
+        content: TextField(controller: ctrl, maxLines: 5),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx, rootNavigator: true).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx, rootNavigator: true).pop(ctrl.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (newText == null || newText.isEmpty) return;
+
+    try {
+      await widget.ds.updateComment(
+        postId: widget.postId,
+        commentId: c.id,
+        text: newText,
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Comment updated')),
+        );
+      }
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to edit comment: $e')),
+      );
+    }
+  }
+
+
+  Future<void> _deleteComment(CommentDto c) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      useRootNavigator: true,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete comment?'),
+        content: const Text('This action cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx, rootNavigator: true).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx, rootNavigator: true).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+
+    try {
+      await widget.ds.deleteComment(postId: widget.postId, commentId: c.id);
+      // Optionnel: SnackBar de feedback
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Comment deleted')),
+        );
+      }
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to delete comment: $e')),
+      );
+    }
+  }
+
+
   @override
   Widget build(BuildContext context) {
     return DraggableScrollableSheet(
@@ -126,7 +233,11 @@ class _PostDetailSheetState extends State<_PostDetailSheet> {
       builder: (_, controller) {
         if (_loading) {
           return const Center(
-              child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()));
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: CircularProgressIndicator(),
+            ),
+          );
         }
         if (_error != null) {
           return Padding(
@@ -135,9 +246,7 @@ class _PostDetailSheetState extends State<_PostDetailSheet> {
               children: [
                 const Icon(Icons.error_outline),
                 const SizedBox(height: 8),
-                Text('Failed to load post.'),
-                const SizedBox(height: 4),
-                Text('$_error', style: Theme.of(context).textTheme.bodySmall),
+                const Text('Failed to load post.'),
               ],
             ),
           );
@@ -156,32 +265,30 @@ class _PostDetailSheetState extends State<_PostDetailSheet> {
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      child: Text('Comments (${d.comments.length})',
-                          style: Theme.of(context).textTheme.titleMedium),
+                      child: Text(
+                        'Comments (${d.comments.length})',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
                     ),
                   ),
                   _CommentsList(
                     comments: d.comments,
+                    currentUserId: widget.currentUserId,
                     onReply: (c) {
                       setState(() {
                         _replyToId = c.id;
-                        _replyToName = c.user.username.isEmpty ? 'user' : c.user.username;
-                      });
-                      Future.delayed(const Duration(milliseconds: 100), () {
-                        controller.animateTo(
-                          controller.position.maxScrollExtent,
-                          duration: const Duration(milliseconds: 200),
-                          curve: Curves.easeOut,
-                        );
+                        _replyToName = (c.user == null || c.user!.username.isEmpty)
+                            ? 'user'
+                            : c.user!.username;
                       });
                     },
+                    onEdit: _editComment,
+                    onDelete: _deleteComment,
                   ),
                   const SliverToBoxAdapter(child: SizedBox(height: 16)),
                 ],
               ),
             ),
-
-            // Composer + Reply bar
             SafeArea(
               top: false,
               child: Padding(
@@ -229,6 +336,8 @@ class _PostDetailSheetState extends State<_PostDetailSheet> {
   }
 }
 
+// ---- Header / Image / Text blocks (design preserved) ------------------------
+
 class _Header extends StatelessWidget {
   const _Header(this.d);
   final PostDetailDto d;
@@ -236,16 +345,19 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dt = d.createdAt;
+    final username = (d.user == null || d.user!.username.isEmpty)
+        ? 'Missing user'
+        : d.user!.username;
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       leading: CircleAvatar(
         radius: 18,
-        backgroundImage: _providerFromBase64OrUrl(d.user.picture),
-        child: (d.user.picture == null || d.user.picture!.isEmpty)
+        backgroundImage: _providerFromBase64OrUrl(d.user?.picture),
+        child: (d.user?.picture == null || d.user!.picture!.isEmpty)
             ? const Icon(Icons.person, size: 18)
             : null,
       ),
-      title: Text(d.user.username, maxLines: 1, overflow: TextOverflow.ellipsis),
+      title: Text(username, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(_fmt(dt)),
     );
   }
@@ -257,16 +369,12 @@ class _ImageBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bytes = d.imageBytes;
-    final url = d.imageUrl;
-
-    if (bytes == null && (url == null || url.isEmpty)) {
+    if (d.imageBytes == null && (d.imageUrl == null || d.imageUrl!.isEmpty)) {
       return const SizedBox.shrink();
     }
-
-    final Widget imageWidget =
-    (bytes != null) ? Image.memory(bytes, fit: BoxFit.cover) : Image.network(url!, fit: BoxFit.cover);
-
+    final Widget imageWidget = (d.imageBytes != null)
+        ? Image.memory(d.imageBytes!, fit: BoxFit.cover)
+        : Image.network(d.imageUrl!, fit: BoxFit.cover);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: ClipRRect(
@@ -283,104 +391,124 @@ class _TextBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = d.title;
-    final content = d.content;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if ((title ?? '').isNotEmpty) ...[
-            Text(title!, style: Theme.of(context).textTheme.titleMedium),
+          if ((d.title ?? '').isNotEmpty) ...[
+            Text(d.title!, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 6),
           ],
-          if (content.isNotEmpty)
-            Text(content, style: Theme.of(context).textTheme.bodyMedium),
+          if (d.content.isNotEmpty)
+            Text(d.content, style: Theme.of(context).textTheme.bodyMedium),
         ],
       ),
     );
   }
 }
 
+// ---- Comments list (reply arrow + timestamp + own actions only) --------------
+
 class _CommentsList extends StatelessWidget {
-  const _CommentsList({required this.comments, required this.onReply});
+  const _CommentsList({
+    required this.comments,
+    required this.currentUserId,
+    required this.onReply,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
   final List<CommentDto> comments;
+  final int? currentUserId; // nullable -> no edit/delete if unknown
   final void Function(CommentDto) onReply;
+  final void Function(CommentDto) onEdit;
+  final void Function(CommentDto) onDelete;
 
   @override
   Widget build(BuildContext context) {
     if (comments.isEmpty) {
       return const SliverToBoxAdapter(
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: EdgeInsets.all(16),
           child: Text('No comments yet.'),
         ),
       );
     }
 
-    // Map id -> username pour retrouver le nom du parent facilement
+    // Map parentId -> username (for reply arrow).
     final parentNameById = <String, String>{};
     for (final c in comments) {
-      parentNameById[c.id] = c.user.username;
+      final name = (c.user == null || c.user!.username.isEmpty) ? 'Missing user' : c.user!.username;
+      parentNameById[c.id] = name;
     }
 
     final total = comments.length * 2 - 1;
+    final selfId = currentUserId?.toString();
+
     return SliverList(
       delegate: SliverChildBuilderDelegate(
             (context, index) {
           if (index.isOdd) return const Divider(height: 1);
-          final i = index ~/ 2;
-          final c = comments[i];
+          final c = comments[index ~/ 2];
 
-          final parentName = (c.responseId != null && c.responseId!.isNotEmpty)
+          final isDeleted = c.deleted;
+          final username =
+          (c.user == null || c.user!.username.isEmpty) ? 'Missing user' : c.user!.username;
+
+          final parentName = (c.responseId != null && parentNameById[c.responseId!] != null)
               ? parentNameById[c.responseId!]
               : null;
 
           return ListTile(
             leading: CircleAvatar(
               radius: 16,
-              backgroundImage: _providerFromBase64OrUrl(c.user.picture),
-              child: (c.user.picture == null || c.user.picture!.isEmpty)
+              backgroundImage: _providerFromBase64OrUrl(c.user?.picture),
+              child: (c.user?.picture == null || c.user!.picture!.isEmpty)
                   ? const Icon(Icons.person, size: 16)
                   : null,
             ),
             title: Row(
               children: [
-                // Auteur à gauche
                 Expanded(
-                  child: Text(
-                    c.user.username,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  child: Text(username, maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
-
-                // Si c'est une réponse, afficher d'abord "↪ parent"
                 if (parentName != null) ...[
+                  const SizedBox(width: 4),
                   Text(
                     '↪ $parentName',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       fontStyle: FontStyle.italic,
-                      color: Theme.of(context)
-                          .textTheme
-                          .bodySmall
-                          ?.color
-                          ?.withOpacity(0.85),
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(width: 8),
                 ],
-
-                // Puis la date tout à droite
+                const SizedBox(width: 8),
                 Text(_fmt(c.createdAt), style: Theme.of(context).textTheme.bodySmall),
               ],
             ),
-            subtitle: Text(c.content.isEmpty ? '...' : c.content),
-            trailing: IconButton(
-              tooltip: 'Reply',
-              icon: const Icon(Icons.reply),
-              onPressed: () => onReply(c),
+            subtitle: Text(isDeleted ? 'Content deleted' : c.content),
+            trailing: isDeleted
+                ? null
+                : PopupMenuButton<String>(
+              onSelected: (value) {
+                if (value == 'reply') onReply(c);
+                if (value == 'edit') onEdit(c);
+                if (value == 'delete') onDelete(c);
+              },
+              itemBuilder: (_) {
+                final items = <PopupMenuEntry<String>>[
+                  const PopupMenuItem(value: 'reply', child: Text('Reply')),
+                ];
+                // Only allow edit/delete for own comments
+                if (selfId != null && c.user?.id == selfId) {
+                  items.addAll(const [
+                    PopupMenuItem(value: 'edit', child: Text('Edit')),
+                    PopupMenuItem(value: 'delete', child: Text('Delete')),
+                  ]);
+                }
+                return items;
+              },
             ),
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           );
@@ -391,6 +519,7 @@ class _CommentsList extends StatelessWidget {
   }
 }
 
+// ---- Reply bar ---------------------------------------------------------------
 
 class _ReplyBar extends StatelessWidget {
   const _ReplyBar({required this.name, required this.onClear});
@@ -421,16 +550,15 @@ class _ReplyBar extends StatelessWidget {
   }
 }
 
+// ---- Utils -------------------------------------------------------------------
+
 ImageProvider? _providerFromBase64OrUrl(String? src) {
   if (src == null || src.isEmpty) return null;
-  final s = src.trim();
-  if (s.startsWith('http://') || s.startsWith('https://')) return NetworkImage(s);
   try {
-    final comma = s.indexOf(',');
-    final hasHeader = comma >= 0 && s.substring(0, comma).contains('base64');
-    final b64 = hasHeader ? s.substring(comma + 1) : s;
-    final bytes = base64Decode(b64);
-    return MemoryImage(bytes);
+    if (src.startsWith('http')) return NetworkImage(src);
+    final comma = src.indexOf(',');
+    final b64 = comma >= 0 ? src.substring(comma + 1) : src;
+    return MemoryImage(base64Decode(b64));
   } catch (_) {
     return null;
   }
