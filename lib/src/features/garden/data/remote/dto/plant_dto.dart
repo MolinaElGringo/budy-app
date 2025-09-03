@@ -111,13 +111,13 @@ class PlantDetailDto {
   /// Statistics array as returned by the API (kept raw)
   final List<Map<String, dynamic>> statistics;
 
-  /// Active alarms as returned by the API (kept raw)
-  final List<Map<String, dynamic>> activeAlarms;
+  /// Alarms as returned by the API (kept raw)
+  final List<Map<String, dynamic>> alarms;
 
   PlantDetailDto({
     required this.head,
     required this.statistics,
-    required this.activeAlarms,
+    required this.alarms,
   });
 
   factory PlantDetailDto.fromJson(Map<String, dynamic> json) {
@@ -131,8 +131,8 @@ class PlantDetailDto {
         .toList()
         : <Map<String, dynamic>>[];
 
-    final alarmsRaw = json['active_alarms'];
-    final activeAlarms = (alarmsRaw is List)
+    final alarmsRaw = json['alarms'];
+    final alarms = (alarmsRaw is List)
         ? alarmsRaw
         .whereType<Map>()
         .map((e) => Map<String, dynamic>.from(e))
@@ -142,7 +142,7 @@ class PlantDetailDto {
     return PlantDetailDto(
       head: head,
       statistics: statistics,
-      activeAlarms: activeAlarms,
+      alarms: alarms,
     );
   }
 }
