@@ -1,8 +1,7 @@
-// author:     Sebastian Diaz
-// purpose:    Community with a top search bar (single toggle button Follow/Unfollow) + feed.
-// notes:      The big button is enabled only when the username exists (server-validated).
-//             When invalid/not found, it shows "-" and stays disabled.
-// date:       2025-09-03
+// @author:     Sebastian Diaz
+// @purpose:    Community with search bar (Follow/Unfollow toggle) + feed.
+// @comments:   Top search bar validates username; big button toggles follow.
+// @date:       03.09.2025
 // -----------------------------------------------------------------------------------------
 
 import 'package:flutter/material.dart';
@@ -103,7 +102,8 @@ class _CommunityPageState extends ConsumerState<CommunityPage> {
                           child: SizedBox(
                             width: 16,
                             height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child:
+                            CircularProgressIndicator(strokeWidth: 2),
                           ),
                         )
                             : (name.exists
@@ -178,8 +178,8 @@ class _CommunityPageState extends ConsumerState<CommunityPage> {
           if (feed.items.isEmpty && !feed.isLoading)
             SliverToBoxAdapter(
               child: Padding(
-                padding:
-                const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
+                padding: const EdgeInsets.symmetric(
+                    vertical: 32, horizontal: 16),
                 child: Column(
                   children: [
                     const Icon(Icons.article_outlined, size: 36),
@@ -219,18 +219,16 @@ class _CommunityPageState extends ConsumerState<CommunityPage> {
             child: Column(
               children: [
                 const SizedBox(height: 16),
-
-                // 👇 Message sympa AVANT le bouton
                 if (!feed.isLoading && feed.items.isNotEmpty) ...[
                   Text('You are all caught up 🌿',
                       style: Theme.of(context).textTheme.bodyMedium),
                   const SizedBox(height: 12),
                 ],
-
                 if (!feed.isLoading)
                   FilledButton.icon(
                     onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const CreatePostPage()),
+                      MaterialPageRoute(
+                          builder: (_) => const CreatePostPage()),
                     ),
                     icon: const Icon(Icons.add_a_photo),
                     label: const Text('New Post'),

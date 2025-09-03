@@ -1,12 +1,13 @@
-// author:     Sebastian Diaz
-// purpose:    Riverpod providers for Community (feed) + username validation.
-// date:       2025-09-03
+// @author:     Sebastian Diaz
+// @purpose:    Riverpod providers for Community (feed + follow toggle).
+// @comments:   Clean separation: feed + follow state, no duplication.
+// @date:       03.09.2025
 // -----------------------------------------------------------------------------------------
 
-import 'dart:async';
+import 'package:application/src/features/community/presentation/widgets/follow_toggle_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:application/src/app/app_providers.dart';
+
 import '../data/remote/post_remote_ds.dart';
 import '../data/post_repository_impl.dart';
 import '../domain/repository/post_repository.dart';
@@ -14,6 +15,7 @@ import '../data/mapper/post_mapper.dart';
 import '../data/remote/dto/post_detail_dto.dart';
 import '../../community/data/remote/follow_remote_ds.dart';
 
+// ---- Post feed ---------------------------------------------------------------
 
 final postRemoteDsProvider = Provider<PostRemoteDs>((ref) {
   final api = ref.watch(apiClientProvider);
@@ -64,9 +66,13 @@ class FeedState {
     );
   }
 }
-class _NoChange { const _NoChange(); }
 
-final feedControllerProvider = StateNotifierProvider<FeedController, FeedState>((ref) {
+class _NoChange {
+  const _NoChange();
+}
+
+final feedControllerProvider =
+StateNotifierProvider<FeedController, FeedState>((ref) {
   final repo = ref.watch(postRepositoryProvider);
   return FeedController(repo);
 });
@@ -136,7 +142,8 @@ class FeedController extends StateNotifier<FeedState> {
   }
 }
 
-// ---------- Detail ----------
+// ---- Post detail -------------------------------------------------------------
+
 final postDetailProvider =
 FutureProvider.family.autoDispose<PostDetailDto, String>((ref, postId) async {
   final ds = ref.watch(postRemoteDsProvider);
@@ -146,122 +153,15 @@ FutureProvider.family.autoDispose<PostDetailDto, String>((ref, postId) async {
   return extra.isEmpty ? detail : detail.copyWithComments(extra);
 });
 
-// ---------- USERNAME TOGGLE (validate + know follow state + toggle) ----------
+// ---- Follow providers --------------------------------------------------------
 
 final followRemoteDsProvider = Provider<FollowRemoteDs>((ref) {
   final api = ref.watch(apiClientProvider);
   return FollowRemoteDs(api);
 });
 
-class FollowToggleState {
-  final String query;
-  final bool checking;          // currently resolving username / status
-  final bool exists;            // username resolved to an id
-  final int? userId;            // resolved id (null if unknown)
-  final bool? isFollowing;      // null when unknown/invalid
-  final Object? error;
-
-  const FollowToggleState({
-    required this.query,
-    required this.checking,
-    required this.exists,
-    required this.userId,
-    required this.isFollowing,
-    this.error,
-  });
-
-  FollowToggleState copy({
-    String? query,
-    bool? checking,
-    bool? exists,
-    int? userId,
-    bool? isFollowing,
-    Object? error = const _NoErr(),
-  }) {
-    return FollowToggleState(
-      query: query ?? this.query,
-      checking: checking ?? this.checking,
-      exists: exists ?? this.exists,
-      userId: userId ?? this.userId,
-      isFollowing: isFollowing ?? this.isFollowing,
-      error: error is _NoErr ? this.error : error,
-    );
-  }
-
-  static const empty = FollowToggleState(
-    query: '',
-    checking: false,
-    exists: false,
-    userId: null,
-    isFollowing: null,
-  );
-}
-class _NoErr { const _NoErr(); }
-
 final followToggleControllerProvider =
 StateNotifierProvider<FollowToggleController, FollowToggleState>((ref) {
   final ds = ref.watch(followRemoteDsProvider);
   return FollowToggleController(ds);
 });
-
-class FollowToggleController extends StateNotifier<FollowToggleState> {
-  final FollowRemoteDs _ds;
-  FollowToggleController(this._ds) : super(FollowToggleState.empty);
-
-  Timer? _debounce;
-  // simple sanity check; adjust to your username rules
-  static final _pattern = RegExp(r'^[a-zA-Z0-9_.]{3,32}$');
-
-  /// Called by the search TextField onChanged
-  void setQuery(String q) {
-    state = state.copy(query: q, checking: false, exists: false, userId: null, isFollowing: null, error: null);
-    _debounce?.cancel();
-
-    final trimmed = q.trim();
-    if (trimmed.isEmpty || !_pattern.hasMatch(trimmed)) return;
-
-    state = state.copy(checking: true);
-
-    _debounce = Timer(const Duration(milliseconds: 350), () async {
-      try {
-        // 1) username -> id
-        final id = await _ds.resolveUserId(trimmed);
-        if (id == null) {
-          state = state.copy(checking: false, exists: false, userId: null, isFollowing: null);
-          return;
-        }
-
-        // 2) check follow status using the new boolean endpoint
-        final following = await _ds.isFollowingById(id);
-        state = state.copy(
-          checking: false,
-          exists: true,
-          userId: id,
-          isFollowing: following,
-        );
-      } catch (e) {
-        state = state.copy(checking: false, exists: false, userId: null, isFollowing: null, error: e);
-      }
-    });
-  }
-
-  Future<void> toggle() async {
-    final u = state.query.trim();
-    if (!state.exists || u.isEmpty) return;
-
-    if (state.isFollowing == true) {
-      await _ds.unfollow(u);
-      state = state.copy(isFollowing: false);
-    } else {
-      await _ds.follow(u);
-      state = state.copy(isFollowing: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _debounce?.cancel();
-    super.dispose();
-  }
-}
-
