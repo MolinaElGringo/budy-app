@@ -6,6 +6,8 @@
 // Purpose: Repository implementation
 // -----------------------------------------------------------------------------------------
 
+import 'dart:typed_data';
+
 import 'package:application/src/core/domain/entities/plant.dart';
 import 'package:application/src/core/domain/entities/plant_snapshot.dart';
 import 'package:application/src/core/domain/entities/plant_with_snapshot.dart';
@@ -88,5 +90,32 @@ class PlantRepositoryImpl implements PlantRepository {
     return Alarm.fromApi(updatedJson);
   }
 
+  @override
+  Future<Plant> addPlant({
+    required String name,
+    String? varietyId,
+    String? buddyId,
+    Uint8List? imageBytes,
+  }) async {
+    final dto = await _remote.addPlant(
+      name: name,
+      varietyId: varietyId,
+      buddyId: buddyId,
+      imageBytes: imageBytes,
+    );
 
-}
+    // Convert DTO to domain entity
+    return Plant(
+      id: dto.id,
+      name: dto.name,
+      varietyId: dto.varietyId,
+      varietyName: dto.varietyName,
+      imageBytes: dto.imageBytes,
+      buddyId: dto.buddyId,
+    );
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getVarieties() async {
+    return await _remote.fetchVarieties();
+  }}
