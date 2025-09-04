@@ -57,5 +57,8 @@ class PlantRemoteDataSource {
     return list.map((v) => {'id': v['id'], 'name': v['name']}).toList();
   }
 
+  Future<void> deleteAlarm(int alarmId) async {
+    await _api.deleteJsonP("/alarm/$alarmId");
+  }
 }
 
