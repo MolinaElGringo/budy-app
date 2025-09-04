@@ -11,7 +11,18 @@ import '../../../app/theme_mode_provider.dart';
 import '../../../app/navigation/routes.dart';
 import '../../../app/navigation/navigation_service.dart';
 import '../../../app/app_providers.dart';
+import '../../../core/domain/entities/post.dart' as dom_p;
+import '../../../core/domain/entities/user.dart' as dom_u;
 import '../../../core/network/api_client_extensions.dart';
+import '../../community/presentation/widgets/post_detail_sheet.dart';
+import '../../community/data/mapper/post_mapper.dart';
+
+/// Defensive int parser (accepts int/num/string)
+int _asInt(dynamic v) {
+  if (v is int) return v;
+  if (v is num) return v.toInt();
+  return int.tryParse(v?.toString() ?? '') ?? 0;
+}
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -176,17 +187,45 @@ class _UserPostsListState extends ConsumerState<_UserPostsList> {
         }
         return Column(
           children: posts.map((p) {
+            // Build author
+            final author = dom_u.User(
+              id: _asInt(p['userId'] ?? p['authorId'] ?? 0),
+              username: (p['username'] ?? 'Unknown').toString(),
+              email: '', // optional
+              picture: p['userPicture']?.toString(),
+            );
+
+            // Build domain Post
+            final post = dom_p.Post(
+              id: _asInt(p['id']),
+              title: (p['title']?.toString().trim().isNotEmpty ?? false)
+                  ? p['title'].toString()
+                  : null,
+              name: (p['content'] ?? '').toString(), // map API "content" to domain "name"
+              user: author,
+              image: null, // UI uses imageBytes/imageUrl
+              timestamp: DateTime.tryParse(p['createdAt']?.toString() ?? '') ?? DateTime.now(),
+              comments: const [],
+            );
+
+            // Build PostWithAuthor VM
+            final vm = PostWithAuthor(
+              post: post,
+              author: author,
+              imageBytes: null, // decoded bytes if available
+              imageUrl: (p['image']?.toString().isNotEmpty ?? false) ? p['image'].toString() : null,
+            );
+
             return ListTile(
-              title: Text(p["title"] ?? "(untitled)"),
-              subtitle: Text(p["content"] ?? ""),
+              title: Text(post.title ?? '(untitled)'),
+              subtitle: Text(post.name),
+              onTap: () async {
+                // Show your PostDetail bottom sheet (adapt mapping if needed)
+                await showPostDetail(context, vm);
+              },
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (p["image"] != null &&
-                      (p["image"] as String).isNotEmpty)
-                    const Icon(Icons.brightness_1,
-                        color: Colors.green, size: 12),
-                  const SizedBox(width: 8),
                   IconButton(
                     icon: const Icon(Icons.edit),
                     onPressed: () async {
@@ -195,9 +234,7 @@ class _UserPostsListState extends ConsumerState<_UserPostsList> {
                         args: p,
                       );
                       if (result == true) {
-                        setState(() {
-                          _postsFuture = _fetchPosts();
-                        });
+                        setState(() => _postsFuture = _fetchPosts());
                       }
                     },
                   ),
