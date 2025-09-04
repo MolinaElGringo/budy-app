@@ -21,7 +21,7 @@ jobs:
         run: flutter pub get
 
       - name: Build Android APK
-        run: flutter build apk --release
+        run: flutter build apk --release --dart-define=API_BASE_URL=${{ secrets.API_BASE_URL }}
 
       - name: Build iOS IPA (requires macOS runner)
         if: runner.os == 'macOS'
