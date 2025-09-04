@@ -17,13 +17,6 @@ import '../../../core/network/api_client_extensions.dart';
 import '../../community/presentation/widgets/post_detail_sheet.dart';
 import '../../community/data/mapper/post_mapper.dart';
 
-/// Defensive int parser (accepts int/num/string)
-int _asInt(dynamic v) {
-  if (v is int) return v;
-  if (v is num) return v.toInt();
-  return int.tryParse(v?.toString() ?? '') ?? 0;
-}
-
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
 
@@ -189,7 +182,7 @@ class _UserPostsListState extends ConsumerState<_UserPostsList> {
           children: posts.map((p) {
             // Build author
             final author = dom_u.User(
-              id: _asInt(p['userId'] ?? p['authorId'] ?? 0),
+              id: asInt(p['userId'] ?? p['authorId'] ?? 0),
               username: (p['username'] ?? 'Unknown').toString(),
               email: '', // optional
               picture: p['userPicture']?.toString(),
@@ -197,7 +190,7 @@ class _UserPostsListState extends ConsumerState<_UserPostsList> {
 
             // Build domain Post
             final post = dom_p.Post(
-              id: _asInt(p['id']),
+              id: asInt(p['id']),
               title: (p['title']?.toString().trim().isNotEmpty ?? false)
                   ? p['title'].toString()
                   : null,
