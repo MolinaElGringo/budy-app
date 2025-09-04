@@ -118,4 +118,10 @@ class PlantRepositoryImpl implements PlantRepository {
   @override
   Future<List<Map<String, dynamic>>> getVarieties() async {
     return await _remote.fetchVarieties();
-  }}
+  }
+
+  @override
+  Future<void> deleteAlarm(int alarmId) async {
+    await _remote.deleteAlarm(alarmId);
+  }
+}

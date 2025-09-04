@@ -154,34 +154,82 @@ class _PlantPageState extends State<PlantPage> {
 
                 const SizedBox(height: 24),
                 Text("Alarms", style: Theme.of(context).textTheme.titleMedium),
-                ...detail.activeAlarms.map((alarm) => SwitchListTile(
-                  value: alarm.active,
-                  title: Text(alarm.name),
-                  subtitle: Text("${alarm.type.symbol} ${alarm.value} ${alarm.unit} - ${alarm.severity.name}"),
-                  secondary: const Icon(Icons.warning, color: Colors.redAccent),
-                  onChanged: (val) async {
-                    setState(() {
-                      alarm.active = val; // optimistic UI update
-                    });
+                ...detail.activeAlarms.map((alarm) => Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: SwitchListTile(
+                        value: alarm.active,
+                        title: Text(alarm.name),
+                        subtitle: Text(
+                          "${alarm.type.symbol} ${alarm.value} ${alarm.unit} - ${alarm.severity.name}",
+                        ),
+                        secondary: const Icon(Icons.warning, color: Colors.redAccent),
+                        onChanged: (val) async {
+                          setState(() {
+                            alarm.active = val; // optimistic UI update
+                          });
 
-                    try {
-                      // Call repository to update backend
-                      final updated = await _repo.updateAlarmActivity(int.parse(alarm.id), val);
+                          try {
+                            // Update backend
+                            final updated = await _repo.updateAlarmActivity(int.parse(alarm.id), val);
+                            setState(() {
+                              alarm.active = updated.active;
+                            });
+                          } catch (e) {
+                            // Rollback on failure
+                            setState(() => alarm.active = !val);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text("Failed to update alarm: $e")),
+                            );
+                          }
+                        },
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.delete, color: Colors.redAccent),
+                      tooltip: "Delete Alarm",
+                      onPressed: () async {
+                        final confirm = await showDialog<bool>(
+                          context: context,
+                          builder: (context) => AlertDialog(
+                            title: const Text("Delete Alarm"),
+                            content: Text("Are you sure you want to delete '${alarm.name}'?"),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.of(context).pop(false),
+                                child: const Text("Cancel"),
+                              ),
+                              ElevatedButton(
+                                style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+                                onPressed: () => Navigator.of(context).pop(true),
+                                child: const Text("Delete"),
+                              ),
+                            ],
+                          ),
+                        );
 
-                      // Update UI with server-confirmed state
-                      setState(() {
-                        alarm.active = updated.active;
-                      });
-                    } catch (e) {
-                      // rollback on failure
-                      setState(() => alarm.active = !val);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text("Failed to update alarm: $e")),
-                      );
-                    }
-                  },
+                        if (confirm == true) {
+                          try {
+                            await _repo.deleteAlarm(int.parse(alarm.id));
+
+                            setState(() {
+                              detail.activeAlarms.removeWhere((a) => a.id == alarm.id);
+                            });
+
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text("Alarm '${alarm.name}' deleted successfully")),
+                            );
+                          } catch (e) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text("Failed to delete alarm: $e")),
+                            );
+                          }
+                        }
+                      },
+                    ),
+                  ],
                 )),
-
               ],
             ),
           );
