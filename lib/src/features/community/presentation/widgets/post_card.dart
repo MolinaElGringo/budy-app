@@ -10,10 +10,84 @@ import 'package:flutter/material.dart';
 
 import '../../data/mapper/post_mapper.dart';
 import 'post_detail_sheet.dart';
+import 'package:application/src/app/app_config.dart';
+import 'package:application/src/core/auth/token_store.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../../core/network/api_client_extensions.dart';
 
-class PostCard extends StatelessWidget {
+class PostCard extends StatefulWidget {
   const PostCard({super.key, required this.item});
   final PostWithAuthor item;
+
+  @override
+  State<PostCard> createState() => _PostCardState();
+}
+
+class _PostCardState extends State<PostCard> {
+  bool? _isFollowing;
+  bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadFollowState();
+  }
+
+  Future<void> _loadFollowState() async {
+    try {
+      final api = await _buildApiClient();
+      final path = '/community/posts/${widget.item.post.id}/follow';
+      final res = await api.getJsonP(path);
+
+      setState(() {
+        _isFollowing = res['followed'] as bool? ?? false;
+      });
+    } catch (e, st) {
+      debugPrint('Failed to load follow state: $e\n$st');
+      setState(() {
+        _isFollowing = false; // fallback
+      });
+    }
+  }
+
+  /// Builds a configured [ApiClient] with the bearer token
+  Future<ApiClient> _buildApiClient() async {
+    final token = await TokenStorePrefs().read();
+    final api = ApiClient(baseUrl: AppConfig.i.baseUrl);
+    if (token != null && token.isNotEmpty) {
+      api.setBearer(token);
+    }
+    return api;
+  }
+
+  Future<void> _toggleFollow() async {
+    if (_loading) return;
+    setState(() => _loading = true);
+
+    try {
+      final newState = !(_isFollowing == true);
+      final api = await _buildApiClient();
+
+      final path = '/community/posts/${widget.item.post.id}/follow';
+      await api.postJsonP(path, {'action': newState});
+
+      setState(() => _isFollowing = newState);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(newState ? 'Followed post' : 'Unfollowed post'),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } catch (e, st) {
+      debugPrint('Failed to toggle follow: $e\n$st');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to toggle follow: $e')),
+      );
+    } finally {
+      setState(() => _loading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +99,7 @@ class PostCard extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: radius),
       child: InkWell(
         borderRadius: radius,
-        onTap: () => showPostDetail(context, item), // wrapper fourni dans la sheet
+        onTap: () => showPostDetail(context, widget.item),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(
@@ -34,39 +108,86 @@ class PostCard extends StatelessWidget {
               // Header: avatar + username + timestamp
               Row(
                 children: [
-                  _Avatar(src: item.author.picture),
+                  _Avatar(src: widget.item.author.picture),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      item.author.username.isEmpty ? 'Unknown' : item.author.username,
+                      widget.item.author.username.isEmpty
+                          ? 'Unknown'
+                          : widget.item.author.username,
                       style: const TextStyle(fontWeight: FontWeight.w600),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  Text(_fmt(item.post.timestamp),
-                      style: Theme.of(context).textTheme.bodySmall),
+                  Text(
+                    _fmt(widget.item.post.timestamp),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 ],
               ),
 
               const SizedBox(height: 12),
 
-              if (item.imageBytes != null ||
-                  (item.imageUrl != null && item.imageUrl!.isNotEmpty))
+              if (widget.item.imageBytes != null ||
+                  (widget.item.imageUrl != null &&
+                      widget.item.imageUrl!.isNotEmpty))
                 Hero(
-                  tag: 'post-image-${item.post.id}',
-                  child: _PostImage(bytes: item.imageBytes, url: item.imageUrl),
+                  tag: 'post-image-${widget.item.post.id}',
+                  child: _PostImage(
+                    bytes: widget.item.imageBytes,
+                    url: widget.item.imageUrl,
+                  ),
                 ),
 
               const SizedBox(height: 8),
 
-              if ((item.post.title ?? '').isNotEmpty) ...[
-                Text(item.post.title!, style: Theme.of(context).textTheme.titleSmall),
+              if ((widget.item.post.title ?? '').isNotEmpty) ...[
+                Text(widget.item.post.title!,
+                    style: Theme.of(context).textTheme.titleSmall),
                 const SizedBox(height: 6),
               ],
 
-              if (item.post.name.isNotEmpty)
-                Text(item.post.name, style: Theme.of(context).textTheme.bodyMedium),
+              if (widget.item.post.name.isNotEmpty)
+                Text(widget.item.post.name,
+                    style: Theme.of(context).textTheme.bodyMedium),
+
+              const SizedBox(height: 10),
+
+              // --- Follow Button ---
+              Align(
+                alignment: Alignment.centerRight,
+                child: ElevatedButton.icon(
+                  onPressed: _loading ? null : _toggleFollow,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _isFollowing == true
+                        ? Colors.green.shade600
+                        : Colors.grey.shade600,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 8),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                  ),
+                  icon: _loading
+                      ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                      : Icon(
+                    _isFollowing == true ? Icons.check : Icons.add,
+                    color: Colors.white,
+                  ),
+                  label: Text(
+                    _isFollowing == true ? 'Following' : 'Follow',
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -91,7 +212,9 @@ class _Avatar extends StatelessWidget {
       radius: 18,
       backgroundColor: Theme.of(context).colorScheme.surfaceVariant,
       backgroundImage: _providerFromBase64OrUrl(src),
-      child: (src == null || src!.isEmpty) ? const Icon(Icons.person, size: 18) : null,
+      child: (src == null || src!.isEmpty)
+          ? const Icon(Icons.person, size: 18)
+          : null,
     );
   }
 }
