@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 //import 'package:image_picker/image_picker.dart';
@@ -7,6 +8,7 @@ import 'package:application/src/features/garden/domain/repository/plant_reposito
 import 'package:application/src/features/garden/data/plant_repository_impl.dart';
 import 'package:application/src/core/network/api_client.dart';
 import 'package:application/src/app/app_config.dart';
+import 'package:image_picker/image_picker.dart';
 
 class AddPlantPage extends StatefulWidget {
   final PlantRepository repo;
@@ -27,6 +29,48 @@ class _AddPlantPageState extends State<AddPlantPage> {
 
   bool _loadingVarieties = true;
   bool _submitting = false;
+
+  // picked image + base64 for server (optional)
+  Uint8List? _pickedBytes;
+  String? _dataUrlForServer;
+
+  // prevent multiple pickers
+  bool _picking = false;
+
+  // max size to avoid backend 413
+  static const int _kMaxRawBytes = 200 * 1024;   // 200 KB
+  static const int _kMaxB64Bytes = 270 * 1024;   // ~33% bigger
+
+  Future<void> _pickImage() async {
+    if (_picking) return;
+    setState(() => _picking = true);
+    try {
+      final picker = ImagePicker();
+      final file = await picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 70,
+        maxWidth: 960,
+        maxHeight: 960,
+      );
+      if (file == null) return;
+
+      final bytes = await file.readAsBytes();
+      _prepareDataUrlForServer(bytes);
+    } finally {
+      if (mounted) setState(() => _picking = false);
+    }
+  }
+
+  void _prepareDataUrlForServer(Uint8List bytes) {
+    final b64 = base64Encode(bytes);
+    final rawOk = bytes.lengthInBytes <= _kMaxRawBytes;
+    final b64Ok = b64.length <= _kMaxB64Bytes;
+
+    setState(() {
+      _pickedBytes = bytes;
+      _dataUrlForServer = (rawOk && b64Ok) ? b64 : null;
+    });
+  }
 
   @override
   void initState() {
@@ -49,17 +93,6 @@ class _AddPlantPageState extends State<AddPlantPage> {
     }
   }
 
-  /*
-  Future<void> _pickImage() async {
-    final picker = ImagePicker();
-    final result = await picker.pickImage(source: ImageSource.gallery, imageQuality: 70);
-    if (result != null) {
-      final bytes = await result.readAsBytes();
-      setState(() => _imageBytes = bytes);
-    }
-  }
-  */
-
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -69,7 +102,9 @@ class _AddPlantPageState extends State<AddPlantPage> {
         name: _nameController.text,
         varietyId: _selectedVarietyId,
         buddyId: _buddyController.text.isNotEmpty ? _buddyController.text : null,
-        imageBytes: _imageBytes,
+        imageBytes: _dataUrlForServer != null
+            ? base64Decode(_dataUrlForServer!)
+            : null, // send only if valid
       );
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -132,26 +167,42 @@ class _AddPlantPageState extends State<AddPlantPage> {
               const SizedBox(height: 16),
 
               // Image picker
-              /*
-              GestureDetector(
-                onTap: _pickImage,
-                child: _imageBytes == null
-                    ? Container(
+              Column(
+                children: [
+                  GestureDetector(
+                    onTap: _picking ? null : _pickImage,
+                    child: _pickedBytes == null
+                        ? Container(
+                      width: 120,
+                      height: 120,
+                      decoration: BoxDecoration(
+                        border: Border.all(color: Colors.grey),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(Icons.camera_alt, size: 40),
+                    )
+                        : ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.memory(
+                        _pickedBytes!,
                         width: 120,
                         height: 120,
-                        decoration: BoxDecoration(
-                          border: Border.all(color: Colors.grey),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(Icons.camera_alt, size: 40),
-                      )
-                    : ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Image.memory(_imageBytes!, width: 120, height: 120, fit: BoxFit.cover),
+                        fit: BoxFit.cover,
                       ),
+                    ),
+                  ),
+                  if (_pickedBytes != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8.0),
+                      child: Text(
+                        'Size: ${_pickedBytes!.lengthInBytes} bytes'
+                            '${_dataUrlForServer == null ? " — too big, will not be uploaded" : ""}',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                ],
               ),
-              const SizedBox(height: 32),
-              */
+              const SizedBox(height: 16),
               const SizedBox(height: 32),
 
               // Submit button
