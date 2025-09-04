@@ -25,4 +25,5 @@ abstract class PlantRepository {
   });
   // Get varieties
   Future<List<Map<String, dynamic>>> getVarieties();
+  Future<void> deleteAlarm(int alarmId);
 }
