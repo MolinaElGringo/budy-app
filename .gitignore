@@ -1,3 +1,11 @@
+# Useless junk
+*.metadata
+linux/
+macos/
+test/widget_test.dart
+web/
+windows/
+
 # Miscellaneous
 *.class
 *.log
