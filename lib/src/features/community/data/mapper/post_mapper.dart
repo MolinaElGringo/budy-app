@@ -28,14 +28,14 @@ class PostWithAuthor {
 extension PostDtoToDomain on PostDto {
   PostWithAuthor toDomain() {
     final author = dom_u.User(
-      id: _asInt(userId),
+      id: asInt(userId),
       username: username,
       email: '',
       picture: userPicture,
     );
 
     final post = dom_p.Post(
-      id: _asInt(id),
+      id: asInt(id),
       // Take the DTO title if present, normalize blanks to null
       title: (title != null && title!.trim().isNotEmpty) ? title!.trim() : null,
       name: caption,                   // API "content" -> domain "name"
@@ -55,7 +55,7 @@ extension PostDtoToDomain on PostDto {
 }
 
 // Defensive int parser (accepts int/num/string)
-int _asInt(dynamic v) {
+int asInt(dynamic v) {
   if (v is int) return v;
   if (v is num) return v.toInt();
   return int.tryParse(v?.toString() ?? '') ?? 0;

@@ -173,31 +173,31 @@ class _CreatePostPageState extends ConsumerState<CreatePostPage> {
   @override
   Widget build(BuildContext context) {
     final preview = _pickedBytes;
-    final canSubmit = _contentCtrl.text.trim().isNotEmpty && !_submitting;
+    final canSubmit = _titleCtrl.text.trim().isNotEmpty && !_submitting;
 
     return Scaffold(
       appBar: AppBar(title: const Text('New Post')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // Title (optional)
+          // Title (mandatory)
           TextField(
             controller: _titleCtrl,
             decoration: const InputDecoration(
-              labelText: 'Title (optional)',
+              labelText: 'Title (mandatory)',
               border: OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 12),
 
-          // Content (required)
+          // Content (optional)
           TextField(
             controller: _contentCtrl,
             minLines: 3,
             maxLines: 8,
             onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(
-              labelText: 'What’s on your mind? (required)',
+              labelText: 'What’s on your mind? (optional)',
               border: OutlineInputBorder(),
             ),
           ),

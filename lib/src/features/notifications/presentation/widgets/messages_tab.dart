@@ -8,8 +8,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../notifications_providers.dart';
-import 'package:application/src/features/notifications/domain/repositories/notification_repository.dart';
 import 'message_tile.dart';
+import '../../../../app/app_providers.dart';
+import '../../../community/presentation/widgets/post_detail_sheet.dart';
+import '../../../community/presentation/community_providers.dart';
 
 class MessagesTab extends ConsumerStatefulWidget {
   const MessagesTab({super.key});
@@ -44,9 +46,23 @@ class _MessagesTabState extends ConsumerState<MessagesTab> {
     ref.invalidate(unreadMessagesCountProvider);
   }
 
-  void _openPost(int postId) {
-    // TODO: Replace with your actual PostDetail navigation
-    // Navigator.pushNamed(context, AppRoutes.postDetail, arguments: postId);
+  /// Open the full post detail modal when clicking a notification
+  void _openPost(int postId) async {
+    final ds = ref.read(postRemoteDsProvider);
+    final auth = ref.read(authRepositoryProvider);
+
+    // Resolve current user id (null if not logged in)
+    final me = await auth.currentUser();
+    final currentUserId = me?.id;
+
+    if (!mounted) return;
+
+    await showPostDetailSheet(
+      context,
+      ds: ds,
+      postId: postId.toString(),
+      currentUserId: currentUserId,
+    );
   }
 
   @override
