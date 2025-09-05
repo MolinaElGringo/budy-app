@@ -19,6 +19,7 @@ class PostDetailDto {
   final String? imageUrl;         // http(s) URL
   final List<CommentDto> comments;
   final DateTime? createdAt;
+  final String? plantId;     // optional plantId associated with the post
 
   const PostDetailDto({
     required this.id,
@@ -29,6 +30,7 @@ class PostDetailDto {
     required this.imageUrl,
     required this.comments,
     required this.createdAt,
+    required this.plantId,
   });
 
   factory PostDetailDto.fromJson(Map<String, dynamic> json) {
@@ -60,6 +62,7 @@ class PostDetailDto {
 
     // ---- Title (normalize blanks to null)
     final rawTitle = json['title']?.toString();
+    final plantId = json['plant_id']?.toString();
     final title = (rawTitle != null && rawTitle.trim().isNotEmpty) ? rawTitle.trim() : null;
 
     // ---- Content
@@ -93,6 +96,7 @@ class PostDetailDto {
       imageUrl: url,
       comments: comments,
       createdAt: createdAt,
+      plantId: plantId,
     );
   }
 
@@ -105,5 +109,6 @@ class PostDetailDto {
     imageUrl: imageUrl,
     comments: newComments,
     createdAt: createdAt,
+    plantId: plantId,
   );
 }

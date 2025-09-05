@@ -31,6 +31,7 @@ class PlantRepositoryImpl implements PlantRepository {
     varietyName: d.varietyName,
     imageBytes: d.imageBytes,
     buddyId: d.buddyId,
+    user_id: d.user_id,
   );
 
   PlantWithSnapshot _bundle(PlantListItemDto d) => PlantWithSnapshot(
@@ -112,6 +113,7 @@ class PlantRepositoryImpl implements PlantRepository {
       varietyName: dto.varietyName,
       imageBytes: dto.imageBytes,
       buddyId: dto.buddyId,
+      user_id: dto.user_id,
     );
   }
 
