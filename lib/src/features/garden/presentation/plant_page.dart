@@ -23,8 +23,6 @@ import 'package:application/src/features/garden/data/plant_repository_impl.dart'
 import 'package:application/src/features/garden/widgets/metric_card.dart';
 import 'package:application/src/features/garden/widgets/line_chart.dart';
 
-
-
 class PlantPage extends StatefulWidget {
   const PlantPage({super.key, required this.plantId});
   final String plantId;

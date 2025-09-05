@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'widgets/messages_tab.dart';
-import 'widgets/alerts_tab.dart';
+import 'widgets/incidents_tab.dart';
 import 'notifications_providers.dart';
 
 class NotificationsPage extends ConsumerWidget {

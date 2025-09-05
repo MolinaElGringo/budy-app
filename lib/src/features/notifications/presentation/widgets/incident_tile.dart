@@ -6,8 +6,8 @@
 
 import 'package:flutter/material.dart';
 
-class AlertTile extends StatelessWidget {
-  const AlertTile({
+class IncidentTile extends StatelessWidget {
+  const IncidentTile({
     super.key,
     required this.id,
     required this.seen,
