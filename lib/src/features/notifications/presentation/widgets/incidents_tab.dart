@@ -8,8 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../notifications_providers.dart';
-import 'package:application/src/features/notifications/domain/repositories/incident_repository.dart';
-import 'alert_tile.dart';
+import 'incident_tile.dart';
+import '../../../garden/presentation/plant_page.dart';
 
 class AlertsTab extends ConsumerStatefulWidget {
   const AlertsTab({super.key});
@@ -45,9 +45,13 @@ class _AlertsTabState extends ConsumerState<AlertsTab> {
   }
 
   void _openPlant(String? plantId) {
-    if (plantId == null) return;
-    // 🔜 TODO: connect to PlantDetail navigation when module is ready
-    debugPrint('TODO: Navigate to PlantDetail for plantId=$plantId');
+    if (plantId == null || plantId.isEmpty) return;
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PlantPage(plantId: plantId),
+      ),
+    );
   }
 
   @override
@@ -62,7 +66,7 @@ class _AlertsTabState extends ConsumerState<AlertsTab> {
         data: (page) {
           if (page.items.isEmpty) {
             return _EmptyState(
-              title: 'No alerts',
+              title: 'No incidents',
               message: 'Alarm incidents will appear here.',
               onRetry: _refresh,
             );
@@ -73,7 +77,7 @@ class _AlertsTabState extends ConsumerState<AlertsTab> {
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
             itemBuilder: (context, i) {
               final a = page.items[i];
-              return AlertTile(
+              return IncidentTile(
                 id: a.id,
                 seen: a.seen,
                 alarmName: a.title,
@@ -103,7 +107,7 @@ class _ErrorState extends StatelessWidget {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         const Icon(Icons.error_outline, size: 48, color: Colors.redAccent),
         const SizedBox(height: 8),
-        const Text('Failed to load alerts.'),
+        const Text('Failed to load incidents.'),
         const SizedBox(height: 8),
         OutlinedButton.icon(
           onPressed: onRetry,
