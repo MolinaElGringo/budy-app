@@ -7,6 +7,7 @@
 import 'package:application/src/core/domain/entities/plant.dart';
 import 'package:application/src/core/domain/entities/plant_detail.dart';
 import 'package:application/src/core/domain/enums/alarm_type.dart';
+import 'package:application/src/core/network/api_client_extensions.dart';
 import 'package:application/src/features/garden/widgets/plant_photo.dart';
 
 import 'package:flutter/material.dart';
@@ -36,6 +37,8 @@ class _PlantPageState extends State<PlantPage> {
   late final PlantRepository _repo;
   late Future<PlantDetail> _future;
 
+  int? _currentUserId; // NEW - to store logged-in user ID
+
   @override
   void initState() {
     super.initState();
@@ -49,25 +52,35 @@ class _PlantPageState extends State<PlantPage> {
       if (!AppConfig.i.skipAuth) {
         final store = TokenStorePrefs();
         final saved = await store.read();
-        print("TokenStorePrefs.read() -> $saved");
+
         final token = (saved != null && saved.isNotEmpty) ? saved : AppConfig.i.mockToken;
-        print("Using token: $token");
+
         if (token.isNotEmpty) _api.setBearer(token);
+
+        // Fetch current user info
+        final result = await _api.getJsonP('/auth/me');
+        _currentUserId = result['user']['id'] as int?;
       }
+
       final detail = await _repo.getPlantDetail(widget.plantId);
-      print("Plant detail loaded: $detail");
       return detail;
     } catch (e, st) {
-      print("Error loading plant detail: $e\n$st");
       return PlantDetail(
-        plant: Plant(id: '', name: '', varietyId: '', varietyName: '', imageBytes: null, buddyId: ''),
+        plant: Plant(
+          id: '',
+          name: '',
+          varietyId: '',
+          varietyName: '',
+          imageBytes: null,
+          buddyId: '',
+          user_id: 0,
+        ),
         current: null,
         statistics: {},
         activeAlarms: [],
       );
     }
   }
-
 
   Future<void> _retry() async {
     setState(() => _future = _safeLoad());
@@ -76,12 +89,15 @@ class _PlantPageState extends State<PlantPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text("Plant Details")), // HELP
+      appBar: AppBar(title: const Text("Plant Details")),
       body: FutureBuilder<PlantDetail>(
         future: _future,
         builder: (context, snap) {
-          if (!snap.hasData) return Center(child: CircularProgressIndicator());
+          if (!snap.hasData) return const Center(child: CircularProgressIndicator());
           final detail = snap.data!;
+
+          // Determine if current user owns this plant
+          final isOwner = detail.plant.user_id == _currentUserId;
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16),
@@ -100,10 +116,14 @@ class _PlantPageState extends State<PlantPage> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      Text(detail.plant.name,
-                          style: Theme.of(context).textTheme.headlineSmall),
-                      Text(detail.plant.varietyName ?? 'Unknown species',
-                          style: Theme.of(context).textTheme.bodyMedium),
+                      Text(
+                        detail.plant.name,
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                      Text(
+                        detail.plant.varietyName ?? 'Unknown species',
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
                     ],
                   ),
                 ),
@@ -149,9 +169,11 @@ class _PlantPageState extends State<PlantPage> {
                   ),
                 ],
 
-
                 const SizedBox(height: 24),
+
+                // --- Alarms ---
                 Text("Alarms", style: Theme.of(context).textTheme.titleMedium),
+
                 ...detail.activeAlarms.map((alarm) => Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
@@ -163,13 +185,13 @@ class _PlantPageState extends State<PlantPage> {
                           "${alarm.type.symbol} ${alarm.value} ${alarm.unit} - ${alarm.severity.name}",
                         ),
                         secondary: const Icon(Icons.warning, color: Colors.redAccent),
-                        onChanged: (val) async {
+                        onChanged: isOwner
+                            ? (val) async {
                           setState(() {
                             alarm.active = val; // optimistic UI update
                           });
 
                           try {
-                            // Update backend
                             final updated = await _repo.updateAlarmActivity(int.parse(alarm.id), val);
                             setState(() {
                               alarm.active = updated.active;
@@ -181,151 +203,61 @@ class _PlantPageState extends State<PlantPage> {
                               SnackBar(content: Text("Failed to update alarm: $e")),
                             );
                           }
-                        },
+                        }
+                            : null, // Disabled if not owner
                       ),
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.delete, color: Colors.redAccent),
-                      tooltip: "Delete Alarm",
-                      onPressed: () async {
-                        final confirm = await showDialog<bool>(
-                          context: context,
-                          builder: (context) => AlertDialog(
-                            title: const Text("Delete Alarm"),
-                            content: Text("Are you sure you want to delete '${alarm.name}'?"),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.of(context).pop(false),
-                                child: const Text("Cancel"),
-                              ),
-                              ElevatedButton(
-                                style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
-                                onPressed: () => Navigator.of(context).pop(true),
-                                child: const Text("Delete"),
-                              ),
-                            ],
-                          ),
-                        );
 
-                        if (confirm == true) {
-                          try {
-                            await _repo.deleteAlarm(int.parse(alarm.id));
+                    // Show delete button only if owner
+                    if (isOwner)
+                      IconButton(
+                        icon: const Icon(Icons.delete, color: Colors.redAccent),
+                        tooltip: "Delete Alarm",
+                        onPressed: () async {
+                          final confirm = await showDialog<bool>(
+                            context: context,
+                            builder: (context) => AlertDialog(
+                              title: const Text("Delete Alarm"),
+                              content: Text("Are you sure you want to delete '${alarm.name}'?"),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.of(context).pop(false),
+                                  child: const Text("Cancel"),
+                                ),
+                                ElevatedButton(
+                                  style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+                                  onPressed: () => Navigator.of(context).pop(true),
+                                  child: const Text("Delete"),
+                                ),
+                              ],
+                            ),
+                          );
 
-                            setState(() {
-                              detail.activeAlarms.removeWhere((a) => a.id == alarm.id);
-                            });
+                          if (confirm == true) {
+                            try {
+                              await _repo.deleteAlarm(int.parse(alarm.id));
 
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text("Alarm '${alarm.name}' deleted successfully")),
-                            );
-                          } catch (e) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text("Failed to delete alarm: $e")),
-                            );
+                              setState(() {
+                                detail.activeAlarms.removeWhere((a) => a.id == alarm.id);
+                              });
+
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text("Alarm '${alarm.name}' deleted successfully")),
+                              );
+                            } catch (e) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text("Failed to delete alarm: $e")),
+                              );
+                            }
                           }
-                        }
-                      },
-                    ),
+                        },
+                      ),
                   ],
                 )),
               ],
             ),
           );
         },
-      ),
-    );
-  }
-
-  Widget _buildChart(Color color) {
-    // NOTE: Replace with real historical snapshots from API when available
-    return LineChart(
-      LineChartData(
-        gridData: FlGridData(show: true),
-        titlesData: FlTitlesData(show: false),
-        borderData: FlBorderData(show: true),
-        lineBarsData: [
-          LineChartBarData(
-            isCurved: true,
-            color: color,
-            barWidth: 3,
-            dotData: FlDotData(show: false),
-            spots: const [
-              FlSpot(0, 30),
-              FlSpot(1, 45),
-              FlSpot(2, 50),
-              FlSpot(3, 40),
-              FlSpot(4, 55),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// --- Small stat card widget -----------------------------------
-class _StatCard extends StatelessWidget {
-  const _StatCard({required this.label, required this.value});
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.green.shade50,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          children: [
-            Text(label,
-                style:
-                const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
-            const SizedBox(height: 8),
-            Text(value,
-                style:
-                const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// --- Empty state widget -----------------------------------
-class _EmptyState extends StatelessWidget {
-  const _EmptyState(
-      {required this.title, required this.message, this.onRetry});
-
-  final String title;
-  final String message;
-  final VoidCallback? onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.spa, size: 48),
-            const SizedBox(height: 12),
-            Text(title, style: t.titleLarge, textAlign: TextAlign.center),
-            const SizedBox(height: 6),
-            Text(message, style: t.bodyMedium, textAlign: TextAlign.center),
-            const SizedBox(height: 16),
-            if (onRetry != null)
-              OutlinedButton.icon(
-                onPressed: onRetry,
-                icon: const Icon(Icons.refresh),
-                label: const Text("Retry"),
-              ),
-          ],
-        ),
       ),
     );
   }

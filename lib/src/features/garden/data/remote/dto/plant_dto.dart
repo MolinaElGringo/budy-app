@@ -34,6 +34,10 @@ class PlantListItemDto {
   /// Buddy identifier (normalized to String)
   final String? buddyId;
 
+  /// User ID (normalized to String)
+  /// Note: This field is not populated in the current implementation
+  final int user_id;
+
   PlantListItemDto({
     required this.id,
     required this.name,
@@ -43,6 +47,7 @@ class PlantListItemDto {
     this.humidity,
     this.temperature,
     this.buddyId,
+    required this.user_id,
   });
 
   /// Build from server JSON with robust type conversions.
@@ -99,6 +104,7 @@ class PlantListItemDto {
       humidity: _extractValue('humidity'),
       temperature: _extractValue('temperature'),
       buddyId: json['buddy_id']?.toString(),
+      user_id: (json['user_id'] is int) ? json['user_id'] as int : 0,
     );
   }
 }

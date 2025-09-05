@@ -15,6 +15,7 @@ import '../../data/remote/dto/comment_dto.dart';
 import '../../data/remote/post_remote_ds.dart';
 import '../../data/mapper/post_mapper.dart';
 import '../community_providers.dart';
+import '../../../garden/presentation/plant_page.dart';
 import 'package:application/src/app/app_providers.dart'; // for authRepositoryProvider
 
 // ---- Public wrappers ---------------------------------------------------------
@@ -183,7 +184,6 @@ class _PostDetailSheetState extends State<_PostDetailSheet> {
     }
   }
 
-
   Future<void> _deleteComment(CommentDto c) async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -207,7 +207,6 @@ class _PostDetailSheetState extends State<_PostDetailSheet> {
 
     try {
       await widget.ds.deleteComment(postId: widget.postId, commentId: c.id);
-      // Optionnel: SnackBar de feedback
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Comment deleted')),
@@ -222,6 +221,14 @@ class _PostDetailSheetState extends State<_PostDetailSheet> {
     }
   }
 
+  /// Navigate to PlantPage
+  void _openPlant(BuildContext context, String plantId) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PlantPage(plantId: plantId),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -258,7 +265,12 @@ class _PostDetailSheetState extends State<_PostDetailSheet> {
               child: CustomScrollView(
                 controller: controller,
                 slivers: [
-                  SliverToBoxAdapter(child: _Header(d)),
+                  SliverToBoxAdapter(
+                    child: _Header(
+                      d,
+                      onOpenPlant: (plantId) => _openPlant(context, plantId),
+                    ),
+                  ),
                   SliverToBoxAdapter(child: _ImageBlock(d)),
                   SliverToBoxAdapter(child: _TextBlock(d)),
                   const SliverToBoxAdapter(child: SizedBox(height: 8)),
@@ -336,11 +348,12 @@ class _PostDetailSheetState extends State<_PostDetailSheet> {
   }
 }
 
-// ---- Header / Image / Text blocks (design preserved) ------------------------
+// ---- Header / Image / Text blocks --------------------------------------------
 
 class _Header extends StatelessWidget {
-  const _Header(this.d);
+  const _Header(this.d, {required this.onOpenPlant});
   final PostDetailDto d;
+  final void Function(String plantId) onOpenPlant;
 
   @override
   Widget build(BuildContext context) {
@@ -348,17 +361,35 @@ class _Header extends StatelessWidget {
     final username = (d.user == null || d.user!.username.isEmpty)
         ? 'Missing user'
         : d.user!.username;
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      leading: CircleAvatar(
-        radius: 18,
-        backgroundImage: _providerFromBase64OrUrl(d.user?.picture),
-        child: (d.user?.picture == null || d.user!.picture!.isEmpty)
-            ? const Icon(Icons.person, size: 18)
-            : null,
-      ),
-      title: Text(username, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(_fmt(dt)),
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          leading: CircleAvatar(
+            radius: 18,
+            backgroundImage: _providerFromBase64OrUrl(d.user?.picture),
+            child: (d.user?.picture == null || d.user!.picture!.isEmpty)
+                ? const Icon(Icons.person, size: 18)
+                : null,
+          ),
+          title: Text(username, maxLines: 1, overflow: TextOverflow.ellipsis),
+          subtitle: Text(_fmt(dt)),
+        ),
+        if (d.plantId != null && d.plantId!.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
+            child: ElevatedButton.icon(
+              onPressed: () => onOpenPlant(d.plantId!),
+              icon: const Icon(Icons.local_florist),
+              label: const Text('View Plant'),
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size.fromHeight(40),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -408,7 +439,7 @@ class _TextBlock extends StatelessWidget {
   }
 }
 
-// ---- Comments list (reply arrow + timestamp + own actions only) --------------
+// ---- Comments list ------------------------------------------------------------
 
 class _CommentsList extends StatelessWidget {
   const _CommentsList({
@@ -420,7 +451,7 @@ class _CommentsList extends StatelessWidget {
   });
 
   final List<CommentDto> comments;
-  final int? currentUserId; // nullable -> no edit/delete if unknown
+  final int? currentUserId;
   final void Function(CommentDto) onReply;
   final void Function(CommentDto) onEdit;
   final void Function(CommentDto) onDelete;
@@ -436,10 +467,11 @@ class _CommentsList extends StatelessWidget {
       );
     }
 
-    // Map parentId -> username (for reply arrow).
     final parentNameById = <String, String>{};
     for (final c in comments) {
-      final name = (c.user == null || c.user!.username.isEmpty) ? 'Missing user' : c.user!.username;
+      final name = (c.user == null || c.user!.username.isEmpty)
+          ? 'Missing user'
+          : c.user!.username;
       parentNameById[c.id] = name;
     }
 
@@ -500,7 +532,6 @@ class _CommentsList extends StatelessWidget {
                 final items = <PopupMenuEntry<String>>[
                   const PopupMenuItem(value: 'reply', child: Text('Reply')),
                 ];
-                // Only allow edit/delete for own comments
                 if (selfId != null && c.user?.id == selfId) {
                   items.addAll(const [
                     PopupMenuItem(value: 'edit', child: Text('Edit')),
@@ -519,7 +550,7 @@ class _CommentsList extends StatelessWidget {
   }
 }
 
-// ---- Reply bar ---------------------------------------------------------------
+// ---- Reply bar ----------------------------------------------------------------
 
 class _ReplyBar extends StatelessWidget {
   const _ReplyBar({required this.name, required this.onClear});
@@ -569,3 +600,4 @@ String _fmt(DateTime? dt) {
   String two(int v) => v.toString().padLeft(2, '0');
   return '${dt.year}-${two(dt.month)}-${two(dt.day)} ${two(dt.hour)}:${two(dt.minute)}';
 }
+
